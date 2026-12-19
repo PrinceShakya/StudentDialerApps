@@ -1,0 +1,67 @@
+import 'package:flutter/foundation.dart';
+import 'package:sd_core/sd_core.dart';
+
+import '../api/parent_api.dart';
+
+class SessionController extends ChangeNotifier {
+  SessionController(this.api, this.tokens) {
+    api.api.onUnauthorized = onUnauthorized;
+  }
+
+  final ParentApi api;
+  final TokenStore tokens;
+
+  bool restoring = true;
+  bool signedIn = false;
+  bool awaitingOtp = false;
+  String? phone;
+
+  Future<void> restore() async {
+    final token = await tokens.read();
+    phone = await tokens.readPhone();
+    signedIn = token != null;
+    restoring = false;
+    notifyListeners();
+  }
+
+  /// Throws [ApiException] so the screen can show [errorCopy].
+  Future<void> requestOtp(String phone) async {
+    await api.requestOtp(phone);
+    this.phone = phone;
+    awaitingOtp = true;
+    notifyListeners();
+  }
+
+  Future<void> verify(String otp) async {
+    final token = await api.verifyOtp(phone!, otp);
+    await tokens.write(token);
+    await tokens.writePhone(phone!);
+    awaitingOtp = false;
+    signedIn = true;
+    notifyListeners();
+  }
+
+  void changeNumber() {
+    awaitingOtp = false;
+    notifyListeners();
+  }
+
+  Future<void> signOut() async {
+    try {
+      await api.logout();
+    } catch (_) {
+      // Best effort: the token is wiped locally either way.
+    }
+    await tokens.clear();
+    _signedOut();
+  }
+
+  /// Token rejected by the server (expired or revoked). ApiClient already cleared it.
+  void onUnauthorized() => _signedOut();
+
+  void _signedOut() {
+    signedIn = false;
+    awaitingOtp = false;
+    notifyListeners();
+  }
+}
