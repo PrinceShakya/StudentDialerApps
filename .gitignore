@@ -9,3 +9,4 @@ build/
 # Firebase config is owner-supplied, never committed
 google-services.json
 GoogleService-Info.plist
+.kotlin/

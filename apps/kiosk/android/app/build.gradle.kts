@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -6,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.studentdialer.kiosk"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // permission_handler_android needs 37; Flutter default is 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -30,7 +32,7 @@ android {
 
     // Device Owner apps can only be updated with the same key: provision tablets only with
     // a release built from the fleet key in android/key.properties (never committed). See README.
-    val keyProps = java.util.Properties().apply {
+    val keyProps = Properties().apply {
         val f = rootProject.file("key.properties")
         if (f.exists()) f.inputStream().use { load(it) }
     }

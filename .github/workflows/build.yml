@@ -1,0 +1,63 @@
+name: Build APKs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [kiosk, parent]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+
+      - name: Analyze and test
+        run: bash tool/check.sh
+
+      - name: Add Firebase config (parent only)
+        if: matrix.app == 'parent'
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::Add the GOOGLE_SERVICES_JSON repo secret (contents of google-services.json)"
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > apps/parent/android/app/google-services.json
+
+      - name: Build debug APK
+        working-directory: apps/${{ matrix.app }}
+        run: flutter build apk --debug --dart-define=API_BASE_URL=${{ vars.API_BASE_URL || 'https://example.invalid' }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-debug-apk
+          path: apps/${{ matrix.app }}/build/app/outputs/flutter-apk/app-debug.apk
+
+  # Compile check only: unsigned, can't be installed. Signing + TestFlight need an Apple Developer account.
+  ios-parent:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - name: Build iOS (no codesign)
+        working-directory: apps/parent
+        run: flutter build ios --no-codesign --debug --dart-define=API_BASE_URL=${{ vars.API_BASE_URL || 'https://example.invalid' }}
