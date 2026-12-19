@@ -14,12 +14,10 @@ class DeviceApi {
     required String deviceName,
     int? schoolId,
   }) async {
-    final j = await api.post('device/register', body: {
-      'email': email,
-      'password': password,
-      'device_name': deviceName,
-      'school_id': ?schoolId,
-    }) as Map<String, dynamic>;
+    final j = await api.post(
+      'device/register',
+      body: {'email': email, 'password': password, 'device_name': deviceName, 'school_id': ?schoolId},
+    ) as Map<String, dynamic>;
     final school = j['school'] as Map<String, dynamic>;
     return DeviceRegistration(
       token: j['device_token'] as String,
@@ -29,13 +27,16 @@ class DeviceApi {
   }
 
   Future<StudentLogin> loginWithPin(String studentCode, String pin) async => StudentLogin.fromJson(
-      await api.post('device/student-login', body: {'student_id': studentCode, 'pin': pin}) as Map<String, dynamic>);
+    await api.post('device/student-login', body: {'student_id': studentCode, 'pin': pin}) as Map<String, dynamic>,
+  );
 
   Future<StudentLogin> loginWithFace(String studentCode) async => StudentLogin.fromJson(
-      await api.post('device/student-login', body: {'student_id': studentCode, 'face': true}) as Map<String, dynamic>);
+    await api.post('device/student-login', body: {'student_id': studentCode, 'face': true}) as Map<String, dynamic>,
+  );
 
   Future<FaceSync> faceEmbeddings({String? since}) async => FaceSync.fromJson(
-      await api.get('device/face-embeddings', query: since == null ? null : {'since': since}) as Map<String, dynamic>);
+    await api.get('device/face-embeddings', query: since == null ? null : {'since': since}) as Map<String, dynamic>,
+  );
 }
 
 /// Endpoints called with the logged-in student's short-lived token.
@@ -52,7 +53,8 @@ class StudentApi {
       CallPage.fromJson(await api.get('mobile/student/calls', query: {'page': '$page'}) as Map<String, dynamic>);
 
   Future<CallStart> placeCall(int contactId, String kind) async => CallStart.fromJson(
-      await api.post('mobile/calls', body: {'allowed_number_id': contactId, 'kind': kind}) as Map<String, dynamic>);
+    await api.post('mobile/calls', body: {'allowed_number_id': contactId, 'kind': kind}) as Map<String, dynamic>,
+  );
 
   Future<void> hangup(int callId) => api.post('mobile/calls/$callId/hangup');
 

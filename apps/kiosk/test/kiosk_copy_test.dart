@@ -3,8 +3,11 @@ import 'package:sd_core/sd_core.dart';
 import 'package:sd_kiosk/copy/kiosk_copy.dart';
 
 void main() {
-  String c(String code, {int status = 422, bool device = false}) =>
-      kioskCopy(ApiException(status, code: code), label: 'Mother', device: device);
+  String c(String code, {int status = 422, bool device = false}) => kioskCopy(
+    ApiException(status, code: code),
+    label: 'Mother',
+    device: device,
+  );
 
   test('student invalid credentials', () => expect(c('invalid_credentials'), 'Student ID or PIN is wrong.'));
   test('device invalid credentials, with or without code', () {
@@ -15,7 +18,10 @@ void main() {
   test('school_required', () => expect(c('school_required', device: true), 'Enter the school ID (super admin only).'));
   test('school_inactive', () => expect(c('school_inactive', device: true), 'This school is not active.'));
   test('outside_calling_hours', () => expect(c('outside_calling_hours'), 'You can call only during calling hours.'));
-  test('insufficient_balance', () => expect(c('insufficient_balance'), 'Not enough talk time. Ask your parent to recharge.'));
+  test(
+    'insufficient_balance',
+    () => expect(c('insufficient_balance'), 'Not enough talk time. Ask your parent to recharge.'),
+  );
   test('contact_no_app', () => expect(c('contact_no_app'), "Mother hasn't installed the app yet."));
   test('contact_busy', () => expect(c('contact_busy', status: 409), 'Mother is on another call. Try again soon.'));
   test('call_in_progress', () => expect(c('call_in_progress', status: 409), 'You already have a call going.'));

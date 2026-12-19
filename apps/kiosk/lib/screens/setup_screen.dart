@@ -63,43 +63,50 @@ class _SetupScreenState extends State<SetupScreen> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return KioskLayout(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Set up this tablet', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        const Text('A school admin signs in once to link this tablet to the school.'),
-        const SizedBox(height: 20),
-        TextField(
-          key: const Key('email'),
-          controller: _email,
-          keyboardType: TextInputType.emailAddress,
-          autocorrect: false,
-          decoration: const InputDecoration(labelText: 'Admin email'),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('password'),
-          controller: _password,
-          obscureText: true,
-          decoration: const InputDecoration(labelText: 'Password'),
-        ),
-        const SizedBox(height: 12),
-        TextField(key: const Key('device_name'), controller: _name, decoration: const InputDecoration(labelText: 'Tablet name')),
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('school_id'),
-          controller: _school,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(labelText: 'School ID (super admin only)'),
-        ),
-        ErrorLine(_error),
-        const SizedBox(height: 20),
-        ElevatedButton(onPressed: _ready ? _link : null, child: const Text('Link tablet')),
-        if (!widget.kioskLocked) ...[
-          const SizedBox(height: 16),
-          const Text('Kiosk lock is off on this tablet.', textAlign: TextAlign.center),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Set up this tablet', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          const Text('A school admin signs in once to link this tablet to the school.'),
+          const SizedBox(height: 20),
+          TextField(
+            key: const Key('email'),
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            decoration: const InputDecoration(labelText: 'Admin email'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('password'),
+            controller: _password,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'Password'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('device_name'),
+            controller: _name,
+            decoration: const InputDecoration(labelText: 'Tablet name'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('school_id'),
+            controller: _school,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: const InputDecoration(labelText: 'School ID (super admin only)'),
+          ),
+          ErrorLine(_error),
+          const SizedBox(height: 20),
+          ElevatedButton(onPressed: _ready ? _link : null, child: const Text('Link tablet')),
+          if (!widget.kioskLocked) ...[
+            const SizedBox(height: 16),
+            const Text('Kiosk lock is off on this tablet.', textAlign: TextAlign.center),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }

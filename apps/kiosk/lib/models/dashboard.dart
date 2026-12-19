@@ -1,5 +1,11 @@
 class Contact {
-  const Contact({required this.id, required this.order, required this.label, required this.isPrimary, required this.hasApp});
+  const Contact({
+    required this.id,
+    required this.order,
+    required this.label,
+    required this.isPrimary,
+    required this.hasApp,
+  });
   final int id;
   final int order;
   final String label;
@@ -7,12 +13,12 @@ class Contact {
   final bool hasApp;
 
   factory Contact.fromJson(Map<String, dynamic> j) => Contact(
-        id: (j['id'] as num).toInt(),
-        order: (j['order'] as num).toInt(),
-        label: j['label'] as String,
-        isPrimary: j['is_primary'] as bool? ?? false,
-        hasApp: j['has_app'] as bool? ?? false,
-      );
+    id: (j['id'] as num).toInt(),
+    order: (j['order'] as num).toInt(),
+    label: j['label'] as String,
+    isPrimary: j['is_primary'] as bool? ?? false,
+    hasApp: j['has_app'] as bool? ?? false,
+  );
 }
 
 class LastCall {
@@ -23,11 +29,11 @@ class LastCall {
   final int billedSeconds;
 
   factory LastCall.fromJson(Map<String, dynamic> j) => LastCall(
-        label: j['label'] as String,
-        kind: j['kind'] as String,
-        at: DateTime.parse(j['at'] as String),
-        billedSeconds: (j['billed_seconds'] as num?)?.toInt() ?? 0,
-      );
+    label: j['label'] as String,
+    kind: j['kind'] as String,
+    at: DateTime.parse(j['at'] as String),
+    billedSeconds: (j['billed_seconds'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// A calling window today, "HH:mm" in school time.

@@ -12,17 +12,17 @@ class KioskApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Student Dialer',
-        debugShowCheckedModeBanner: false,
-        theme: sdTheme(),
-        home: ListenableBuilder(
-          listenable: session,
-          builder: (context, _) => switch (session.stage) {
-            KioskStage.starting => const Scaffold(body: GlassBackdrop(child: SizedBox.expand())),
-            KioskStage.setup => SetupScreen(session: session, kioskLocked: kioskLocked),
-            KioskStage.login => LoginScreen(session: session),
-            KioskStage.home => Scaffold(body: Center(child: Text('Hi, ${session.student?.name}'))),
-          },
-        ),
-      );
+    title: 'Student Dialer',
+    debugShowCheckedModeBanner: false,
+    theme: sdTheme(),
+    home: ListenableBuilder(
+      listenable: session,
+      builder: (context, _) => switch (session.stage) {
+        KioskStage.starting => const Scaffold(body: GlassBackdrop(child: SizedBox.expand())),
+        KioskStage.setup => SetupScreen(session: session, kioskLocked: kioskLocked),
+        KioskStage.login => LoginScreen(session: session),
+        KioskStage.home => Scaffold(body: Center(child: Text('Hi, ${session.student?.name}'))),
+      },
+    ),
+  );
 }

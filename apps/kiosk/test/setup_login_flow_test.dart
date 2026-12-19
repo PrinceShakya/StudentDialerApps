@@ -67,7 +67,10 @@ void main() {
   });
 
   testWidgets('school id is sent and linking goes to login with school name', (t) async {
-    b.on('POST device/register', {'device_token': 'dt', 'school': {'id': 3, 'name': 'Saraswati Public School', 'code': 'S'}});
+    b.on('POST device/register', {
+      'device_token': 'dt',
+      'school': {'id': 3, 'name': 'Saraswati Public School', 'code': 'S'},
+    });
     await pump(t);
     await fillSetup(t, school: '3');
     expect(b.lastBody['school_id'], 3);

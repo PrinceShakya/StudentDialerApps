@@ -11,14 +11,22 @@ void main() {
   setUp(() => b = FakeBackend());
 
   test('register posts credentials and parses school', () async {
-    b.on('POST device/register', {'device_token': 'dt', 'school': {'id': 3, 'name': 'Saraswati', 'code': 'SPS'}});
-    final r = await b.device(MemoryTokenStore()).register(email: 'a@s.in', password: 'pw', deviceName: 'Tab 1', schoolId: 3);
+    b.on('POST device/register', {
+      'device_token': 'dt',
+      'school': {'id': 3, 'name': 'Saraswati', 'code': 'SPS'},
+    });
+    final r = await b
+        .device(MemoryTokenStore())
+        .register(email: 'a@s.in', password: 'pw', deviceName: 'Tab 1', schoolId: 3);
     expect(b.lastBody, {'email': 'a@s.in', 'password': 'pw', 'device_name': 'Tab 1', 'school_id': 3});
     expect((r.token, r.schoolId, r.schoolName), ('dt', 3, 'Saraswati'));
   });
 
   test('register omits school id when not given', () async {
-    b.on('POST device/register', {'device_token': 'dt', 'school': {'id': 3, 'name': 'S', 'code': 'S'}});
+    b.on('POST device/register', {
+      'device_token': 'dt',
+      'school': {'id': 3, 'name': 'S', 'code': 'S'},
+    });
     await b.device(MemoryTokenStore()).register(email: 'a', password: 'p', deviceName: 'T');
     expect(b.lastBody.containsKey('school_id'), isFalse);
   });
@@ -41,7 +49,9 @@ void main() {
   test('face embeddings sync passes since and parses faces', () async {
     final emb = base64Encode(Float32List.fromList([1, 0]).buffer.asUint8List());
     b.on('GET device/face-embeddings', {
-      'embeddings': [{'student_id': 9, 'student_code': '1239', 'embedding': emb, 'model_version': 'm', 'updated_at': 'x'}],
+      'embeddings': [
+        {'student_id': 9, 'student_code': '1239', 'embedding': emb, 'model_version': 'm', 'updated_at': 'x'},
+      ],
       'deleted': [4, 5],
       'server_time': '2026-12-21T11:00:00+00:00',
       'match_threshold': 0.85,
@@ -63,16 +73,31 @@ void main() {
   });
 
   test('dashboard parses everything', () async {
-    b.on('GET mobile/student/dashboard', dashboardJson(
-      face: true,
-      lastCall: {'label': 'Father', 'kind': 'video', 'at': '2026-12-18T10:08:00Z', 'billed_seconds': 137},
-    ));
+    b.on(
+      'GET mobile/student/dashboard',
+      dashboardJson(
+        face: true,
+        lastCall: {'label': 'Father', 'kind': 'video', 'at': '2026-12-18T10:08:00Z', 'billed_seconds': 137},
+      ),
+    );
     final d = await b.student().dashboard();
     expect(b.last.headers['Authorization'], 'Bearer stu');
-    expect((d.name, d.className, d.studentCode, d.faceLoginEnabled, d.schoolName), ('Aarav Sharma', 'IX-A', '1239', true, 'Saraswati Public School'));
+    expect(
+      (d.name, d.className, d.studentCode, d.faceLoginEnabled, d.schoolName),
+      ('Aarav Sharma', 'IX-A', '1239', true, 'Saraswati Public School'),
+    );
     expect((d.minutesBalance, d.balance, d.talkMinutes, d.videoMultiplier), (30, 125.5, 42, 2));
     expect(d.contacts, hasLength(5));
-    expect((d.contacts.first.id, d.contacts.first.order, d.contacts.first.label, d.contacts.first.isPrimary, d.contacts.first.hasApp), (1, 1, 'Mother', true, true));
+    expect(
+      (
+        d.contacts.first.id,
+        d.contacts.first.order,
+        d.contacts.first.label,
+        d.contacts.first.isPrimary,
+        d.contacts.first.hasApp,
+      ),
+      (1, 1, 'Mother', true, true),
+    );
     expect(d.contacts.last.hasApp, isFalse);
     expect((d.lastCall!.label, d.lastCall!.kind, d.lastCall!.billedSeconds), ('Father', 'video', 137));
     expect(d.lastCall!.at, DateTime.utc(2026, 12, 18, 10, 8));
@@ -92,7 +117,13 @@ void main() {
   });
 
   test('place call posts contact and kind', () async {
-    b.on('POST mobile/calls', {'call_id': 77, 'room': 'r', 'livekit_url': 'wss://lk', 'token': 'lt', 'max_seconds': 600}, status: 201);
+    b.on('POST mobile/calls', {
+      'call_id': 77,
+      'room': 'r',
+      'livekit_url': 'wss://lk',
+      'token': 'lt',
+      'max_seconds': 600,
+    }, status: 201);
     final c = await b.student().placeCall(4, 'video');
     expect(b.lastBody, {'allowed_number_id': 4, 'kind': 'video'});
     expect((c.callId, c.room, c.url, c.token, c.maxSeconds), (77, 'r', 'wss://lk', 'lt', 600));
@@ -100,13 +131,23 @@ void main() {
 
   test('place call refusal surfaces the error code', () async {
     b.on('POST mobile/calls', {'error': 'contact_busy'}, status: 409);
-    expect(() => b.student().placeCall(4, 'audio'),
-        throwsA(isA<ApiException>().having((e) => e.code, 'code', 'contact_busy')));
+    expect(
+      () => b.student().placeCall(4, 'audio'),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'contact_busy')),
+    );
   });
 
   test('hangup, status, logout, enroll and disable face', () async {
     b.on('POST mobile/calls/77/hangup', null, status: 204);
-    b.on('GET mobile/calls/77', {'id': 77, 'status': 'ended', 'kind': 'audio', 'answered_at': 'x', 'ended_at': 'y', 'billed_seconds': 125, 'cost': 3.0});
+    b.on('GET mobile/calls/77', {
+      'id': 77,
+      'status': 'ended',
+      'kind': 'audio',
+      'answered_at': 'x',
+      'ended_at': 'y',
+      'billed_seconds': 125,
+      'cost': 3.0,
+    });
     b.on('POST device/student-logout', null, status: 204);
     b.on('POST device/student-face', {'ok': true}, status: 201);
     b.on('DELETE device/student-face', null, status: 204);

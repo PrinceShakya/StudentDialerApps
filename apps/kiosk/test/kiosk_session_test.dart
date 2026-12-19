@@ -12,11 +12,11 @@ void main() {
   late KioskSession s;
 
   KioskSession make() => KioskSession(
-        device: DeviceApi(b.apiClient(dev)),
-        student: StudentApi(b.apiClient(stu)),
-        deviceTokens: dev,
-        studentTokens: stu,
-      );
+    device: DeviceApi(b.apiClient(dev)),
+    student: StudentApi(b.apiClient(stu)),
+    deviceTokens: dev,
+    studentTokens: stu,
+  );
 
   setUp(() {
     b = FakeBackend();
@@ -41,7 +41,10 @@ void main() {
   });
 
   test('register stores token and school name', () async {
-    b.on('POST device/register', {'device_token': 'dt', 'school': {'id': 3, 'name': 'Saraswati', 'code': 'S'}});
+    b.on('POST device/register', {
+      'device_token': 'dt',
+      'school': {'id': 3, 'name': 'Saraswati', 'code': 'S'},
+    });
     s = make();
     await s.start();
     await s.register(email: 'a', password: 'p', deviceName: 'Tab 1');

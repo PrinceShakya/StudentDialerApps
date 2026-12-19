@@ -29,10 +29,10 @@ String kioskCopy(Object error, {String? label, bool device = false}) {
 
 /// Copy for a finished call's final status; null when it couldn't be fetched.
 String outcomeCopy(String? status, {required String label, int billedSeconds = 0}) => switch (status) {
-      'ended' => 'Call ended · ${formatDuration(billedSeconds)}',
-      'missed' => "$label didn't answer.",
-      'declined' => "$label can't talk right now.",
-      'ended_no_balance' => 'Talk time finished.',
-      'failed' => _failed,
-      _ => 'Call ended.',
-    };
+  'ended' => 'Call ended · ${formatDuration(billedSeconds)}',
+  'missed' => "$label didn't answer.",
+  'declined' => "$label can't talk right now.",
+  'ended_no_balance' => 'Talk time finished.',
+  'failed' => _failed,
+  _ => 'Call ended.',
+};

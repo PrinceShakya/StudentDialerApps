@@ -13,8 +13,8 @@ class KioskSession extends ChangeNotifier {
     required StudentApi student,
     required this.deviceTokens,
     required this.studentTokens,
-  })  : deviceApi = device,
-        studentApi = student {
+  }) : deviceApi = device,
+       studentApi = student {
     device.api.onUnauthorized = _deviceRevoked;
     student.api.onUnauthorized = _studentExpired;
   }
@@ -42,7 +42,12 @@ class KioskSession extends ChangeNotifier {
   }
 
   /// Throws [ApiException].
-  Future<void> register({required String email, required String password, required String deviceName, int? schoolId}) async {
+  Future<void> register({
+    required String email,
+    required String password,
+    required String deviceName,
+    int? schoolId,
+  }) async {
     final r = await deviceApi.register(email: email, password: password, deviceName: deviceName, schoolId: schoolId);
     await deviceTokens.write(r.token);
     await deviceTokens.writePhone(r.schoolName);
