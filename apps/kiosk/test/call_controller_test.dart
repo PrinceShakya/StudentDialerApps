@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:fake_async/fake_async.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sd_core/sd_core.dart';
+import 'package:sd_kiosk/api/kiosk_api.dart';
 import 'package:sd_kiosk/call/call_controller.dart';
 import 'package:sd_kiosk/models/dashboard.dart';
 
@@ -130,6 +135,32 @@ void main() {
       expect(c.phase, CallPhase.ending);
       a.elapse(const Duration(seconds: 2));
       expect(c.message, 'Talk time finished.');
+    });
+  });
+
+  test('a stalled network leaves the room at once and still ends within 20 s', () {
+    fakeAsync((a) {
+      final never = Completer<http.Response>();
+      final client = MockClient((r) async {
+        if (r.url.path.endsWith('/api/mobile/calls')) return jsonResponse(start(), status: 201);
+        return never.future; // hangup and status never answer
+      });
+      c = CallController(
+        StudentApi(
+          ApiClient(baseUrl: Uri.parse('https://portal.test'), tokens: MemoryTokenStore('stu'), client: client),
+        ),
+        () => media,
+        permissions: (_) async => true,
+      );
+      c.place(mother, 'audio');
+      a.flushMicrotasks();
+      media.emit(MediaEvent.remoteJoined);
+      c.hangUp();
+      a.flushMicrotasks();
+      expect(media.log.last, 'disconnect'); // the mic leaves the room without waiting for the server
+      expect(c.phase, CallPhase.ending);
+      a.elapse(const Duration(seconds: 20));
+      expect((c.phase, c.message), (CallPhase.outcome, 'Call ended.'));
     });
   });
 

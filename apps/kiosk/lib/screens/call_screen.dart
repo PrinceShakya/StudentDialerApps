@@ -107,7 +107,9 @@ class _CallScreenState extends State<CallScreen> {
                       child: Icon(c.kind == 'video' ? Icons.videocam : Icons.call, color: Colors.white, size: 48),
                     ),
                     const SizedBox(height: 24),
-                    if (c.phase == CallPhase.connected) ...[
+                    if (c.phase == CallPhase.ending)
+                      Text('Ending call…', style: light.copyWith(fontSize: 28, fontWeight: FontWeight.w700))
+                    else if (c.phase == CallPhase.connected) ...[
                       Text(label, style: light.copyWith(fontSize: 28, fontWeight: FontWeight.w700)),
                       const Text('Connected', style: light),
                       Text(formatDuration(c.elapsed), style: light.copyWith(fontFamily: sdMono, fontSize: 40)),

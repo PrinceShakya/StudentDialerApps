@@ -27,6 +27,7 @@ class CallController extends ChangeNotifier {
     this.ringGuard = const Duration(seconds: 40),
     this.statusRetry = const Duration(seconds: 2),
     this.statusTries = 3,
+    this.requestTimeout = const Duration(seconds: 4),
   }) : permissions = permissions ?? _askPermissions;
 
   final StudentApi api;
@@ -37,6 +38,9 @@ class CallController extends ChangeNotifier {
   final Duration ringGuard;
   final Duration statusRetry;
   final int statusTries;
+
+  /// Per request while ending, so a dead network still reaches the outcome in about 20 s.
+  final Duration requestTimeout;
 
   CallPhase phase = CallPhase.placing;
   Contact? contact;
@@ -127,19 +131,16 @@ class CallController extends ChangeNotifier {
     _stopTimers();
     notifyListeners();
     final id = _callId!;
-    try {
-      await api.hangup(id);
-    } catch (_) {
-      // Best effort: the server ends unanswered calls and empty rooms itself.
-    }
     unawaited(_sub?.cancel());
-    try {
-      await session?.disconnect();
-    } catch (_) {}
+    // Leave the room and tell the server together: the mic must not wait on the network.
+    await Future.wait([
+      api.hangup(id).timeout(requestTimeout).catchError((_) {}), // server ends calls and empty rooms itself
+      _leaveRoom(),
+    ]);
     CallStatus? last;
     for (var i = 0; i < statusTries; i++) {
       try {
-        final s = await api.callStatus(id);
+        final s = await api.callStatus(id).timeout(requestTimeout);
         if (s.status != 'ringing' && s.status != 'answered') {
           last = s;
           break;
@@ -150,6 +151,12 @@ class CallController extends ChangeNotifier {
     message = outcomeCopy(last?.status, label: contact!.label, billedSeconds: last?.billedSeconds ?? 0);
     phase = CallPhase.outcome;
     notifyListeners();
+  }
+
+  Future<void> _leaveRoom() async {
+    try {
+      await session?.disconnect();
+    } catch (_) {}
   }
 
   void _stopTimers() {

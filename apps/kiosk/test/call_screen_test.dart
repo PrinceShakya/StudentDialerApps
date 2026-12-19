@@ -55,6 +55,21 @@ void main() {
     await t.pump(const Duration(seconds: 5));
   });
 
+  testWidgets('ending shows Ending call… instead of Calling', (t) async {
+    b.on('GET mobile/calls/77', {'message': 'x'}, status: 500);
+    await pump(t, mother, 'audio');
+    media.emit(MediaEvent.remoteJoined);
+    await t.pump();
+    media.emit(MediaEvent.disconnected);
+    await t.pump();
+    await t.pump();
+    expect(c.phase, CallPhase.ending);
+    expect(find.text('Ending call…'), findsOneWidget);
+    expect(find.text('Calling Mother…'), findsNothing);
+    await t.pump(const Duration(seconds: 10));
+    await t.pump(const Duration(seconds: 5));
+  });
+
   testWidgets('outcome logs out after 5 s', (t) async {
     b.on('GET mobile/calls/77', status('missed'));
     await pump(t, mother, 'audio');
