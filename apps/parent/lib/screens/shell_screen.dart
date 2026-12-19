@@ -5,6 +5,7 @@ import '../api/parent_api.dart';
 import '../models/child.dart';
 import '../session/children_model.dart';
 import '../session/session_controller.dart';
+import 'calls_tab.dart';
 import 'children_tab.dart';
 import 'numbers_tab.dart';
 
@@ -29,6 +30,10 @@ class _ShellScreenState extends State<ShellScreen> {
   }
 
   Widget _body() => switch (_tab) {
+        1 => Padding(
+            padding: const EdgeInsets.all(16),
+            child: CallsTab(api: widget.api, children: _model.children ?? const []),
+          ),
         2 => NumbersTab(api: widget.api, children: _model.children!.where((c) => c.isPrimary).toList()),
         _ => ChildrenTab(
             model: _model,
