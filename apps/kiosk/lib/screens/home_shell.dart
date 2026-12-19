@@ -16,13 +16,15 @@ class HomeShell extends StatefulWidget {
     required this.api,
     required this.idle,
     required this.onCall,
-    required this.onEnrollFace,
+    this.enroll,
   });
   final KioskSession session;
   final StudentApi api;
   final IdleTimer idle;
   final void Function(Contact contact, String kind) onCall;
-  final VoidCallback onEnrollFace;
+
+  /// Builds the face enrolment page; null hides face login (no model on this tablet).
+  final Widget Function(VoidCallback done)? enroll;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -30,6 +32,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
+  Widget? _enrollPage; // built once per visit so its camera isn't recreated on rebuilds
 
   @override
   void initState() {
@@ -43,28 +46,36 @@ class _HomeShellState extends State<HomeShell> {
     super.dispose();
   }
 
+  void _openEnroll() => setState(() => _enrollPage = widget.enroll!(() => setState(() => _enrollPage = null)));
+
   @override
   Widget build(BuildContext context) => IdleScope(
     timer: widget.idle,
-    child: Scaffold(
-      body: GlassBackdrop(
-        child: Row(
-          children: [
-            _Rail(
-              selected: _tab,
-              onSelect: (i) => setState(() => _tab = i),
-              onLogout: widget.session.logout,
-              idle: widget.idle,
+    child:
+        _enrollPage ??
+        Scaffold(
+          body: GlassBackdrop(
+            child: Row(
+              children: [
+                _Rail(
+                  selected: _tab,
+                  onSelect: (i) => setState(() => _tab = i),
+                  onLogout: widget.session.logout,
+                  idle: widget.idle,
+                ),
+                Expanded(
+                  child: _tab == 0
+                      ? DashboardScreen(
+                          api: widget.api,
+                          onCall: widget.onCall,
+                          onEnrollFace: widget.enroll == null ? null : _openEnroll,
+                        )
+                      : HistoryScreen(api: widget.api),
+                ),
+              ],
             ),
-            Expanded(
-              child: _tab == 0
-                  ? DashboardScreen(api: widget.api, onCall: widget.onCall, onEnrollFace: widget.onEnrollFace)
-                  : HistoryScreen(api: widget.api),
-            ),
-          ],
+          ),
         ),
-      ),
-    ),
   );
 }
 

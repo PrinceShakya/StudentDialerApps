@@ -6,6 +6,7 @@ import 'face/face_store.dart';
 import 'face/face_types.dart';
 import 'models/dashboard.dart';
 import 'screens/call_screen.dart';
+import 'screens/face_enroll_screen.dart';
 import 'screens/face_login_screen.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
@@ -118,7 +119,14 @@ class _KioskAppState extends State<KioskApp> {
             api: session.studentApi,
             idle: _idle,
             onCall: _startCall,
-            onEnrollFace: () {},
+            enroll: widget.newSampler == null || widget.embedder == null
+                ? null
+                : (done) => FaceEnrollScreen(
+                    sampler: widget.newSampler!(),
+                    embedder: widget.embedder!,
+                    api: session.studentApi,
+                    onDone: done,
+                  ),
           ),
         };
       },

@@ -45,9 +45,12 @@ class FakeEmbedder implements FaceEmbedder {
   List<double> out;
   final seen = <Object>[];
 
+  /// Per-call outputs, used before falling back to [out].
+  final queue = <List<double>>[];
+
   @override
   Future<Float32List> embed(FaceFrame frame) async {
     seen.add(frame.image);
-    return Float32List.fromList(out);
+    return Float32List.fromList(queue.isNotEmpty ? queue.removeAt(0) : out);
   }
 }

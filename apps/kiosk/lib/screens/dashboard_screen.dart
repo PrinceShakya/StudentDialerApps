@@ -25,10 +25,12 @@ String _initials(String name) =>
     name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2).map((p) => p[0].toUpperCase()).join();
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, required this.api, required this.onCall, required this.onEnrollFace});
+  const DashboardScreen({super.key, required this.api, required this.onCall, this.onEnrollFace});
   final StudentApi api;
   final void Function(Contact contact, String kind) onCall;
-  final VoidCallback onEnrollFace;
+
+  /// Null hides the face login card (no face model on this tablet).
+  final VoidCallback? onEnrollFace;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -150,37 +152,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   child: ContactRow(contact: c, onCall: (kind) => widget.onCall(c, kind)),
                 ),
               const SizedBox(height: 8),
-              RecessedWell(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    const Icon(Icons.face_outlined, color: SdColors.teal, size: 32),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: d.faceLoginEnabled
-                          ? const Text('Face login is on', style: TextStyle(fontWeight: FontWeight.w600))
-                          : const Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Log in faster next time', style: TextStyle(fontWeight: FontWeight.w600)),
-                                Text('Turn on face login and skip the PIN.', style: TextStyle(color: SdColors.muted)),
-                              ],
+              if (widget.onEnrollFace != null)
+                RecessedWell(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.face_outlined, color: SdColors.teal, size: 32),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: d.faceLoginEnabled
+                            ? const Text('Face login is on', style: TextStyle(fontWeight: FontWeight.w600))
+                            : const Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Log in faster next time', style: TextStyle(fontWeight: FontWeight.w600)),
+                                  Text('Turn on face login and skip the PIN.', style: TextStyle(color: SdColors.muted)),
+                                ],
+                              ),
+                      ),
+                      d.faceLoginEnabled
+                          ? OutlinedButton(
+                              style: OutlinedButton.styleFrom(minimumSize: _inRow),
+                              onPressed: _busy ? null : _faceOff,
+                              child: const Text('Turn off'),
+                            )
+                          : ElevatedButton(
+                              style: ElevatedButton.styleFrom(minimumSize: _inRow),
+                              onPressed: widget.onEnrollFace,
+                              child: const Text('Turn on'),
                             ),
-                    ),
-                    d.faceLoginEnabled
-                        ? OutlinedButton(
-                            style: OutlinedButton.styleFrom(minimumSize: _inRow),
-                            onPressed: _busy ? null : _faceOff,
-                            child: const Text('Turn off'),
-                          )
-                        : ElevatedButton(
-                            style: ElevatedButton.styleFrom(minimumSize: _inRow),
-                            onPressed: widget.onEnrollFace,
-                            child: const Text('Turn on'),
-                          ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),

@@ -150,6 +150,70 @@ void main() {
     expect(find.text('Hi, Aarav'), findsOneWidget);
   });
 
+  testWidgets('no enrol callback hides the face card', (t) async {
+    tablet(t);
+    b.on('GET mobile/student/dashboard', dashboardJson());
+    await t.pumpWidget(
+      MaterialApp(
+        theme: sdTheme(),
+        home: Scaffold(
+          body: DashboardScreen(api: b.student(), onCall: (_, _) {}),
+        ),
+      ),
+    );
+    await t.pump();
+    await t.pump();
+    expect(find.text('Hi, Aarav'), findsOneWidget);
+    expect(find.text('Turn on'), findsNothing);
+  });
+
+  testWidgets('turn on opens enrolment inside the shell and done returns home', (t) async {
+    tablet(t);
+    final dev = MemoryTokenStore('dt');
+    final stu = MemoryTokenStore();
+    final session = KioskSession(
+      device: DeviceApi(b.apiClient(dev)),
+      student: StudentApi(b.apiClient(stu)),
+      deviceTokens: dev,
+      studentTokens: stu,
+    );
+    b.on('POST device/student-login', loginJson());
+    b.on('GET mobile/student/dashboard', dashboardJson());
+    await session.start();
+    await session.loginWithPin('1239', '4321');
+    final idle = IdleTimer(onIdle: () {});
+    VoidCallback? finish;
+    var built = 0;
+    await t.pumpWidget(
+      MaterialApp(
+        theme: sdTheme(),
+        home: HomeShell(
+          session: session,
+          api: session.studentApi,
+          idle: idle,
+          onCall: (_, _) {},
+          enroll: (done) {
+            built++;
+            finish = done;
+            return const Text('ENROL');
+          },
+        ),
+      ),
+    );
+    await t.pump();
+    await t.tap(find.text('Turn on'));
+    await t.pump();
+    expect(find.text('ENROL'), findsOneWidget);
+    await t.pump(const Duration(seconds: 3));
+    expect(idle.secondsLeft, lessThan(30)); // idle keeps counting during enrolment
+    expect(built, 1);
+    finish!();
+    await t.pump();
+    await t.pump();
+    expect(find.text('Hi, Aarav'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('idle countdown visible and logs out at 0', (t) async {
     tablet(t);
     final dev = MemoryTokenStore('dt');
@@ -169,7 +233,7 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         theme: sdTheme(),
-        home: HomeShell(session: session, api: session.studentApi, idle: idle, onCall: (_, _) {}, onEnrollFace: () {}),
+        home: HomeShell(session: session, api: session.studentApi, idle: idle, onCall: (_, _) {}),
       ),
     );
     await t.pump();
@@ -210,7 +274,6 @@ void main() {
           api: session.studentApi,
           idle: IdleTimer(onIdle: () {}),
           onCall: (_, _) {},
-          onEnrollFace: () {},
         ),
       ),
     );
