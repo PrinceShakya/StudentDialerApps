@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sd_core/sd_core.dart';
+import 'dart:async';
+
+import 'package:sd_parent/push/push_registrar.dart';
 import 'package:sd_parent/session/session_controller.dart';
 
 import 'fakes.dart';
@@ -66,5 +69,23 @@ void main() {
     await s.requestOtp('9876543210');
     s.changeNumber();
     expect(s.awaitingOtp, isFalse);
+  });
+
+  test('restore and verify register push; signOut stops listening', () async {
+    be.on('POST mobile/parent/push-token', null, status: 204);
+    be.on('POST mobile/parent/logout', null, status: 204);
+    final refresh = StreamController<String>.broadcast(sync: true);
+    final store = MemoryTokenStore('abc');
+    final api = be.api(tokens: store);
+    final push = PushRegistrar(api, platform: 'android', fcmToken: () async => 'f1',
+        fcmTokenRefresh: refresh.stream, voipToken: () async => null);
+    final s = SessionController(api, store, push: push);
+    await s.restore();
+    await Future<void>.delayed(Duration.zero);
+    expect(be.requests.where((r) => r.url.path.endsWith('/push-token')).length, 1);
+    await s.signOut();
+    refresh.add('f2');
+    await Future<void>.delayed(Duration.zero);
+    expect(be.requests.where((r) => r.url.path.endsWith('/push-token')).length, 1);
   });
 }

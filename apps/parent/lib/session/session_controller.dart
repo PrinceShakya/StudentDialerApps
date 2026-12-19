@@ -2,14 +2,16 @@ import 'package:flutter/foundation.dart';
 import 'package:sd_core/sd_core.dart';
 
 import '../api/parent_api.dart';
+import '../push/push_registrar.dart';
 
 class SessionController extends ChangeNotifier {
-  SessionController(this.api, this.tokens) {
+  SessionController(this.api, this.tokens, {this.push}) {
     api.api.onUnauthorized = onUnauthorized;
   }
 
   final ParentApi api;
   final TokenStore tokens;
+  final PushRegistrar? push;
 
   bool restoring = true;
   bool signedIn = false;
@@ -22,6 +24,7 @@ class SessionController extends ChangeNotifier {
     signedIn = token != null;
     restoring = false;
     notifyListeners();
+    if (signedIn) _startPush();
   }
 
   /// Throws [ApiException] so the screen can show [errorCopy].
@@ -39,6 +42,12 @@ class SessionController extends ChangeNotifier {
     awaitingOtp = false;
     signedIn = true;
     notifyListeners();
+    _startPush();
+  }
+
+  void _startPush() {
+    push?.register();
+    push?.listen();
   }
 
   void changeNumber() {
@@ -60,6 +69,7 @@ class SessionController extends ChangeNotifier {
   void onUnauthorized() => _signedOut();
 
   void _signedOut() {
+    push?.dispose();
     signedIn = false;
     awaitingOtp = false;
     notifyListeners();
