@@ -58,7 +58,8 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
   }
 
   void _stopCamera() {
-    _sub?.cancel();
+    if (_sub == null) return;
+    _sub!.cancel();
     _sub = null;
     widget.sampler.stop();
   }

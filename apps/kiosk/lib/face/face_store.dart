@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import '../api/kiosk_api.dart';
 import 'embedding_codec.dart';
 import 'face_matcher.dart';
@@ -8,7 +10,7 @@ import 'face_types.dart';
 
 /// The school's opted-in face embeddings, cached on the tablet in [file] and kept in step
 /// with the server by [sync]. Never holds a photo.
-class FaceStore {
+class FaceStore extends ChangeNotifier {
   FaceStore(this.file, this.api);
   final File file;
   final DeviceApi api;
@@ -48,6 +50,7 @@ class FaceStore {
       _all.clear();
       _since = null;
     }
+    notifyListeners();
   }
 
   /// Throws [ApiException]; the cache is unchanged on failure.
@@ -65,6 +68,7 @@ class FaceStore {
     _since = s.serverTime;
     threshold = s.threshold;
     await _save();
+    notifyListeners();
   }
 
   Future<void> _save() async {

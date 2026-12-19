@@ -104,7 +104,7 @@ class _KioskAppState extends State<KioskApp> {
     debugShowCheckedModeBanner: false,
     theme: sdTheme(),
     home: ListenableBuilder(
-      listenable: session,
+      listenable: Listenable.merge([session, widget.faces]),
       builder: (context, _) {
         final call = _call;
         // The outcome card stays up even if the student's token lapsed mid-call.
