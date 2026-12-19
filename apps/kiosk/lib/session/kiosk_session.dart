@@ -67,13 +67,16 @@ class KioskSession extends ChangeNotifier {
 
   Future<void> logout() async {
     if (student == null) return;
+    // The request reads the token before its first await; the session ends locally right away
+    // so a slow network can't leave a usable dashboard behind (spec: log off immediately).
+    final server = studentApi.logout();
+    await studentTokens.clear();
+    _endStudent();
     try {
-      await studentApi.logout();
+      await server;
     } catch (_) {
       // Best effort: the server expires the token in 10 minutes anyway.
     }
-    await studentTokens.clear();
-    _endStudent();
   }
 
   void _studentExpired() {

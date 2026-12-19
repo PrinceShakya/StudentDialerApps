@@ -44,11 +44,14 @@ class ApiClient {
     }
 
     if (res.statusCode == 401) {
-      // Fire once per revoked token, even when several requests fail together.
+      // Fire once per revoked token, even when several requests fail together, and
+      // never for a token that has since been replaced (a late reply for the last user).
       if (token == null || _revoked != token) {
         _revoked = token;
-        await tokens.clear();
-        onUnauthorized?.call();
+        if (await tokens.read() == token) {
+          await tokens.clear();
+          onUnauthorized?.call();
+        }
       }
       throw const ApiException(401);
     }

@@ -78,6 +78,23 @@ void main() {
     expect(await tokens.read(), isNull);
   });
 
+  test('a late 401 for a replaced token leaves the new token alone', () async {
+    final store = MemoryTokenStore('old');
+    final gate = Completer<void>();
+    var fired = 0;
+    final api = client((r) async {
+      await gate.future;
+      return http.Response('{"message":"Unauthenticated."}', 401);
+    }, tokens: store, onUnauthorized: () => fired++);
+    final pending = api.post('device/student-logout');
+    await Future<void>.delayed(Duration.zero); // request has read 'old'
+    await store.write('new');
+    gate.complete();
+    await expectLater(pending, throwsA(isA<ApiException>()));
+    expect(await store.read(), 'new');
+    expect(fired, 0);
+  });
+
   test('socket exception maps to network', () async {
     final api = client((r) async => throw const SocketException('down'));
     expect(

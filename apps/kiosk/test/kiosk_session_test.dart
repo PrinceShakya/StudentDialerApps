@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:sd_core/sd_core.dart';
 import 'package:sd_kiosk/api/kiosk_api.dart';
 import 'package:sd_kiosk/session/kiosk_session.dart';
@@ -97,6 +101,32 @@ void main() {
     expect(s.student, isNull);
     expect(await stu.read(), isNull);
     expect(await dev.read(), 'dt');
+  });
+
+  test('logout ends the session at once even while the server call hangs', () async {
+    dev = MemoryTokenStore('dt');
+    b.on('POST device/student-login', loginJson());
+    final hang = Completer<http.Response>();
+    final client = MockClient((r) async {
+      b.requests.add(r);
+      if (r.url.path.endsWith('student-logout')) return hang.future;
+      return b.routes['${r.method} ${r.url.path.replaceFirst('/api/', '')}']!(r);
+    });
+    s = KioskSession(
+      device: DeviceApi(b.apiClient(dev)),
+      student: StudentApi(ApiClient(baseUrl: Uri.parse('https://portal.test'), tokens: stu, client: client)),
+      deviceTokens: dev,
+      studentTokens: stu,
+    );
+    await s.start();
+    await s.loginWithPin('1239', '4321');
+    final done = s.logout();
+    await pumpEventQueue();
+    expect((s.stage, s.student), (KioskStage.login, null));
+    expect(await stu.read(), isNull);
+    expect(b.requests.last.headers['Authorization'], 'Bearer stu-1'); // logout still sent with the old token
+    hang.complete(http.Response('', 204));
+    await done;
   });
 
   test('logout clears student token even if api fails', () async {
