@@ -1,0 +1,81 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'app_harness.dart';
+import 'fakes.dart';
+
+void main() {
+  late FakeBackend be;
+  setUp(() => be = FakeBackend());
+
+  testWidgets('renders talk minutes and balance', (t) async {
+    be.on('GET mobile/parent/children', {'children': [childJson(), childJson(id: 8, name: 'Diya Sharma')]});
+    await pumpSignedIn(t, be);
+    expect(find.text('Your children'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.textContaining('+91 ••••• ••210'), findsOneWidget);
+    expect(find.text('Aarav Sharma'), findsOneWidget);
+    expect(find.text('Std. IX-A · ID 1239'), findsNWidgets(2));
+    expect(find.text('42'), findsNWidgets(2));
+    expect(find.text('min · ₹ 125.50'), findsNWidgets(2));
+    expect(find.text('AS'), findsOneWidget);
+    expect(find.text('Calls use pack minutes first, then the ₹ balance. Video uses 2×.'), findsOneWidget);
+  });
+
+  testWidgets('low balance badge only when lowBalance', (t) async {
+    be.on('GET mobile/parent/children', {'children': [childJson(low: true), childJson(id: 8, name: 'Diya')]});
+    await pumpSignedIn(t, be);
+    expect(find.text('Low balance'), findsOneWidget);
+  });
+
+  testWidgets('recharge hidden for non-primary', (t) async {
+    be.on('GET mobile/parent/children', {'children': [childJson(primary: false, refill: false)]});
+    await pumpSignedIn(t, be);
+    expect(find.text('Recharge'), findsNothing);
+    expect(find.text('unavailable'), findsNothing);
+  });
+
+  testWidgets('recharge unavailable for primary without refill', (t) async {
+    be.on('GET mobile/parent/children', {'children': [childJson(refill: false)]});
+    await pumpSignedIn(t, be);
+    expect(find.text('Recharge'), findsOneWidget);
+    expect(find.text('unavailable'), findsOneWidget);
+    final btn = t.widget<OutlinedButton>(find.ancestor(of: find.text('Recharge'), matching: find.byType(OutlinedButton)));
+    expect(btn.onPressed, isNull);
+  });
+
+  testWidgets('numbers tab hidden when no primary child', (t) async {
+    be.on('GET mobile/parent/children', {'children': [childJson(primary: false, refill: false)]});
+    await pumpSignedIn(t, be);
+    expect(find.text('Children'), findsOneWidget);
+    expect(find.text('Calls'), findsOneWidget);
+    expect(find.text('Numbers'), findsNothing);
+  });
+
+  testWidgets('numbers tab shown for primary child', (t) async {
+    be.on('GET mobile/parent/children', {'children': [childJson()]});
+    await pumpSignedIn(t, be);
+    expect(find.text('Numbers'), findsOneWidget);
+  });
+
+  testWidgets('load error shows retry with error copy', (t) async {
+    be.on('GET mobile/parent/children', {'message': 'x'}, status: 500);
+    await pumpSignedIn(t, be);
+    expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
+    be.on('GET mobile/parent/children', {'children': [childJson()]});
+    await t.tap(find.text('Retry'));
+    await t.pumpAndSettle();
+    expect(find.text('Aarav Sharma'), findsOneWidget);
+  });
+
+  testWidgets('sign out returns to login', (t) async {
+    be.on('GET mobile/parent/children', {'children': [childJson()]});
+    be.on('POST mobile/parent/logout', null, status: 204);
+    await pumpSignedIn(t, be);
+    await t.tap(find.byTooltip('Account'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Sign out'));
+    await t.pumpAndSettle();
+    expect(find.text('Welcome, parent'), findsOneWidget);
+  });
+}
