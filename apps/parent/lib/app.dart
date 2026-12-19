@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:sd_core/sd_core.dart';
 
 import 'api/parent_api.dart';
+import 'call/call_coordinator.dart';
 import 'models/child.dart';
 import 'session/children_model.dart';
 import 'screens/login_screen.dart';
+import 'screens/in_call_screen.dart';
 import 'screens/otp_screen.dart';
 import 'screens/recharge_sheet.dart';
 import 'screens/shell_screen.dart';
@@ -12,12 +14,16 @@ import 'session/refill_controller.dart';
 import 'session/session_controller.dart';
 
 class ParentApp extends StatelessWidget {
-  const ParentApp({super.key, required this.session, required this.api, this.openCheckout});
+  const ParentApp({super.key, required this.session, required this.api, this.openCheckout, this.coordinator});
   final SessionController session;
   final ParentApi api;
 
   /// Opens the hosted checkout in an in-app browser tab; main.dart wires url_launcher.
   final Future<bool> Function(Uri)? openCheckout;
+
+  /// Answers calls; null in tests that don't exercise calling.
+  final CallCoordinator? coordinator;
+  static final _messenger = GlobalKey<ScaffoldMessengerState>();
 
   Future<void> _recharge(BuildContext context, Child child, ChildrenModel model) async {
     final controller = RefillController(api, openCheckout ?? (_) async => false);
@@ -37,9 +43,18 @@ class ParentApp extends StatelessWidget {
         title: 'Student Dialer',
         debugShowCheckedModeBanner: false,
         theme: sdTheme(),
+        scaffoldMessengerKey: _messenger,
         home: ListenableBuilder(
-          listenable: session,
+          listenable: Listenable.merge([session, ?coordinator]),
           builder: (context, _) {
+            final co = coordinator;
+            final error = co?.lastError;
+            if (co != null && error != null) {
+              co.clearError();
+              WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => _messenger.currentState?.showSnackBar(SnackBar(content: Text(error))));
+            }
+            if (co?.active != null) return InCallScreen(coordinator: co!);
             if (session.restoring) return const Scaffold(body: GlassBackdrop(child: SizedBox()));
             if (session.signedIn) return ShellScreen(api: api, session: session, onRecharge: _recharge);
             if (session.awaitingOtp) return OtpScreen(session: session);
