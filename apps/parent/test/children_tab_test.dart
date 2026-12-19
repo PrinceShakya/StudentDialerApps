@@ -78,4 +78,16 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Welcome, parent'), findsOneWidget);
   });
+
+  testWidgets('recharge opens sheet and reloads balance on close', (t) async {
+    be.on('GET mobile/parent/children', {'children': [childJson()]});
+    await pumpSignedIn(t, be);
+    await t.tap(find.text('Recharge'));
+    await t.pumpAndSettle();
+    expect(find.text('Recharge for Aarav Sharma'), findsOneWidget);
+    final loads = be.requests.where((r) => r.url.path.endsWith('/children')).length;
+    Navigator.of(t.element(find.text('Recharge for Aarav Sharma'))).pop();
+    await t.pumpAndSettle();
+    expect(be.requests.where((r) => r.url.path.endsWith('/children')).length, loads + 1);
+  });
 }
