@@ -1,16 +1,28 @@
+import CallKit
 import Flutter
 import PushKit
 import UIKit
 import flutter_callkit_incoming
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, PKPushRegistryDelegate {
+@objc class AppDelegate: FlutterAppDelegate, PKPushRegistryDelegate {
   private var voipRegistry: PKPushRegistry?
+
+  /// Started at launch, not when a scene connects: a VoIP push can launch the app in the
+  /// background with no scene, and the call plugin must already be registered to report it.
+  /// SceneDelegate shows this engine instead of creating an implicit one.
+  let engine = FlutterEngine(name: "main")
+
+  /// Used only if the plugin is somehow missing: iOS kills apps that get a VoIP push
+  /// without reporting a call, and eventually stops delivering them.
+  private lazy var fallbackProvider = CXProvider(configuration: CXProviderConfiguration())
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    engine.run()
+    GeneratedPluginRegistrant.register(with: engine)
     let registry = PKPushRegistry(queue: DispatchQueue.main)
     registry.delegate = self
     registry.desiredPushTypes = [.voIP]
@@ -19,16 +31,17 @@ import flutter_callkit_incoming
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
-  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
-    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-  }
-
   // Missed-call notification while in the foreground.
   override func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
+    // Cancels are handled in Dart (ends the ring, shows one missed-call notice); don't show the raw alert too.
+    if notification.request.content.userInfo["type"] as? String == "call_cancelled" {
+      completionHandler([])
+      return
+    }
     CallkitNotificationManager.shared.userNotificationCenter(
       center, willPresent: notification, withCompletionHandler: completionHandler)
   }
@@ -36,6 +49,8 @@ import flutter_callkit_incoming
   // VoIP token → Dart via CallUi.voipToken(); PushRegistrar sends it to the backend.
   func pushRegistry(_ registry: PKPushRegistry, didUpdate credentials: PKPushCredentials, for type: PKPushType) {
     let token = credentials.token.map { String(format: "%02x", $0) }.joined()
+    // Same key the plugin reads in getDevicePushTokenVoIP(), so the token survives a missing plugin.
+    UserDefaults.standard.set(token, forKey: "DevicePushTokenVoIP")
     SwiftFlutterCallkitIncomingPlugin.sharedInstance?.setDevicePushTokenVoIP(token)
   }
 
@@ -75,7 +90,18 @@ import flutter_callkit_incoming
       "type": "incoming_call", "call_id": callId, "kind": kind,
       "student_name": student, "school_name": school,
     ]
-    SwiftFlutterCallkitIncomingPlugin.sharedInstance?.showCallkitIncoming(data, fromPushKit: true) {
+    guard let plugin = SwiftFlutterCallkitIncomingPlugin.sharedInstance else {
+      // Report and end at once so completion() always follows a reported call.
+      let uuid = UUID(uuidString: data.uuid) ?? UUID()
+      let update = CXCallUpdate()
+      update.remoteHandle = CXHandle(type: .generic, value: student)
+      fallbackProvider.reportNewIncomingCall(with: uuid, update: update) { _ in
+        self.fallbackProvider.reportCall(with: uuid, endedAt: nil, reason: .failed)
+        completion()
+      }
+      return
+    }
+    plugin.showCallkitIncoming(data, fromPushKit: true) {
       completion()
     }
   }

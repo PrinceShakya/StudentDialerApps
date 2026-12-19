@@ -46,11 +46,13 @@ tool/check.sh   # analyze + tests for sd_core and the parent app
 | Event | Android | iOS |
 |---|---|---|
 | Ring | FCM data-only, high-priority push → `firebaseBackgroundHandler` → full-screen call UI | APNs VoIP push → `AppDelegate.pushRegistry(...didReceiveIncomingPushWith...)` → CallKit |
-| Cancel (missed or hung up) | FCM data push | FCM alert |
+| Cancel (missed or hung up) | FCM data push | FCM with `content-available`: "Missed call from …" alert only for missed, silent for hung up/failed |
 
 - Accepting calls `POST /api/mobile/calls/{id}/accept` and joins the LiveKit room with the returned token.
-- Declining calls `.../decline`.
+- Declining calls `.../decline`. This also works when the app is closed, through the call plugin's background handler.
+- After accepting, the backend holds the ring timeout for 20 s so a slow join (for example a cold start) still connects.
 - The ring times out after 30 s, the same as the backend.
+- iOS starts its Flutter engine and plugins at launch (`AppDelegate.engine`), and `SceneDelegate` shows that engine. A VoIP push that wakes a closed app can then report the call. Don't switch back to the storyboard's implicit engine.
 - CallKit ids are `00000000-0000-4000-8000-<call id padded to 12 digits>`. The same mapping is used in Dart (`callkitUuid`) and in `AppDelegate.swift`. Keep them in sync.
 
 ## Device checklist
