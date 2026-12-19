@@ -28,11 +28,28 @@ android {
         versionName = flutter.versionName
     }
 
+    // Device Owner apps can only be updated with the same key: provision tablets only with
+    // a release built from the fleet key in android/key.properties (never committed). See README.
+    val keyProps = java.util.Properties().apply {
+        val f = rootProject.file("key.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    signingConfigs {
+        if (keyProps.isNotEmpty()) {
+            create("fleet") {
+                storeFile = file(keyProps.getProperty("storeFile"))
+                storePassword = keyProps.getProperty("storePassword")
+                keyAlias = keyProps.getProperty("keyAlias")
+                keyPassword = keyProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without key.properties the release is debug-signed: fine for trying it out,
+            // never for provisioning a tablet.
+            signingConfig = signingConfigs.findByName("fleet") ?: signingConfigs.getByName("debug")
         }
     }
 }

@@ -10,6 +10,20 @@ Android-only Flutter app for the shared school tablet. Students log in with Stud
 flutter build apk --release --dart-define=API_BASE_URL=https://<portal-host>
 ```
 
+**Sign with the fleet key before provisioning any tablet.** A Device Owner app can only be
+updated by an APK signed with the same key and can't be uninstalled, so a lost or wrong key
+means factory-resetting every tablet. Create the key once, keep it (and its passwords) backed up
+off this machine, and point `android/key.properties` (git-ignored) at it:
+
+```properties
+storeFile=/secure/path/student-dialer-fleet.jks
+storePassword=…
+keyAlias=fleet
+keyPassword=…
+```
+
+Without `key.properties` the release build is debug-signed — only for trying it out.
+
 Without `API_BASE_URL` the app shows only a "Build with --dart-define=…" message.
 
 ## Face model (supplied by you)
@@ -39,12 +53,16 @@ Only embeddings leave the tablet; camera frames are never saved.
    home screen.
 
 If the Set-up screen says "Kiosk lock is off on this tablet.", step 3 didn't take.
-To unprovision: `adb shell dpm remove-active-admin com.studentdialer.kiosk/.KioskAdminReceiver`
-(or factory reset). Revoking the tablet in the admin portal sends it back to Set up.
+As Device Owner the app also becomes the permanent home screen and is granted the microphone
+and camera itself, so students never see a permission prompt.
+
+To unprovision: factory reset (a Device Owner can't be removed with adb). Revoking the tablet in
+the admin portal only sends it back to Set up.
 
 ## Device checklist
 
-- [ ] Provision as above; Home/Recents can't leave the app; it restarts into itself after reboot.
+- [ ] Provision as above with the fleet-signed APK; Home/Recents can't leave the app; it restarts into itself after reboot.
+- [ ] No mic/camera permission prompt appears on the first call or face login.
 - [ ] Link the tablet; the school name shows on Student login.
 - [ ] PIN login; wrong PIN shows "Student ID or PIN is wrong."
 - [ ] Dashboard: talk time, ₹ balance, calling hours, contacts; "Not on the app yet" greyed.

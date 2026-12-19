@@ -41,17 +41,22 @@ class CameraFaceSampler implements FaceSampler {
     return out.stream;
   }
 
+  /// Opens camera and detector. [stop] may run during any await here (a quick "Cancel"), so
+  /// the sampler only adopts them once fully started; otherwise it releases them itself.
   Future<void> _open(StreamController<FaceFrame> out) async {
+    CameraController? cam;
+    FaceDetector? detector;
     try {
       final cams = await availableCameras();
+      if (out.isClosed) return;
       final front = cams.firstWhere((c) => c.lensDirection == CameraLensDirection.front, orElse: () => cams.first);
-      final cam = _camera = CameraController(
+      cam = CameraController(
         front,
         ResolutionPreset.medium,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.nv21,
       );
-      _detector = FaceDetector(
+      detector = FaceDetector(
         options: FaceDetectorOptions(
           enableClassification: true,
           enableTracking: true,
@@ -59,16 +64,25 @@ class CameraFaceSampler implements FaceSampler {
         ),
       );
       await cam.initialize();
+      if (out.isClosed) throw StateError('stopped while starting');
       _clock.start();
       // Portrait is locked, so the sensor orientation alone gives the upright rotation.
-      await cam.startImageStream((img) => _onImage(img, front.sensorOrientation, out));
+      final d = detector;
+      await cam.startImageStream((img) => _onImage(img, front.sensorOrientation, out, d));
+      if (out.isClosed) throw StateError('stopped while starting');
+      _camera = cam;
+      _detector = detector;
       _ready.value = true;
     } catch (e) {
-      debugPrint('camera failed: $e');
+      if (!out.isClosed) debugPrint('camera failed: $e');
+      try {
+        await cam?.dispose();
+        await detector?.close();
+      } catch (_) {}
     }
   }
 
-  Future<void> _onImage(CameraImage img, int rotation, StreamController<FaceFrame> out) async {
+  Future<void> _onImage(CameraImage img, int rotation, StreamController<FaceFrame> out, FaceDetector detector) async {
     if (_busy || out.isClosed || img.planes.length != 1) return; // nv21 arrives as one plane
     _busy = true;
     try {
@@ -82,7 +96,7 @@ class CameraFaceSampler implements FaceSampler {
           bytesPerRow: plane.bytesPerRow,
         ),
       );
-      final faces = await _detector!.processImage(input);
+      final faces = await detector.processImage(input);
       final upright = rotation % 180 == 0
           ? Size(img.width.toDouble(), img.height.toDouble())
           : Size(img.height.toDouble(), img.width.toDouble());
@@ -115,13 +129,15 @@ class CameraFaceSampler implements FaceSampler {
   @override
   Future<void> stop() async {
     final cam = _camera;
+    final detector = _detector;
     _camera = null;
+    _detector = null;
     _ready.value = false;
-    await _out?.close();
+    await _out?.close(); // tells a still-starting _open to release what it opened
     try {
       if (cam != null && cam.value.isStreamingImages) await cam.stopImageStream();
       await cam?.dispose();
-      await _detector?.close();
+      await detector?.close();
     } catch (_) {}
   }
 
