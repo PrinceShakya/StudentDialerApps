@@ -1,14 +1,61 @@
 import 'package:flutter/material.dart';
 import 'package:sd_core/sd_core.dart';
 
+import 'call/call_controller.dart';
+import 'models/dashboard.dart';
+import 'screens/call_screen.dart';
+import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 import 'screens/setup_screen.dart';
+import 'session/idle_timer.dart';
 import 'session/kiosk_session.dart';
 
-class KioskApp extends StatelessWidget {
-  const KioskApp({super.key, required this.session, this.kioskLocked = true});
+class KioskApp extends StatefulWidget {
+  const KioskApp({
+    super.key,
+    required this.session,
+    this.newMediaSession = LiveKitMediaSession.new,
+    this.callPermissions,
+    this.kioskLocked = true,
+  });
   final KioskSession session;
+  final MediaSession Function() newMediaSession;
+  final Future<bool> Function(bool video)? callPermissions;
   final bool kioskLocked;
+
+  @override
+  State<KioskApp> createState() => _KioskAppState();
+}
+
+class _KioskAppState extends State<KioskApp> {
+  late final _idle = IdleTimer(onIdle: widget.session.logout);
+  CallController? _call;
+
+  KioskSession get session => widget.session;
+
+  @override
+  void dispose() {
+    _idle.dispose();
+    _call?.dispose();
+    super.dispose();
+  }
+
+  void _startCall(Contact c, String kind) {
+    _idle.paused = true;
+    setState(() {
+      _call = CallController(session.studentApi, widget.newMediaSession, permissions: widget.callPermissions)
+        ..place(c, kind);
+    });
+  }
+
+  /// Every call ends the student's session (spec §5.2).
+  void _endCall() {
+    final c = _call;
+    setState(() => _call = null);
+    c?.dispose();
+    _idle.paused = false;
+    session.logout();
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -17,11 +64,22 @@ class KioskApp extends StatelessWidget {
     theme: sdTheme(),
     home: ListenableBuilder(
       listenable: session,
-      builder: (context, _) => switch (session.stage) {
-        KioskStage.starting => const Scaffold(body: GlassBackdrop(child: SizedBox.expand())),
-        KioskStage.setup => SetupScreen(session: session, kioskLocked: kioskLocked),
-        KioskStage.login => LoginScreen(session: session),
-        KioskStage.home => Scaffold(body: Center(child: Text('Hi, ${session.student?.name}'))),
+      builder: (context, _) {
+        final call = _call;
+        // The outcome card stays up even if the student's token lapsed mid-call.
+        if (call != null) return CallScreen(controller: call, onDone: _endCall);
+        return switch (session.stage) {
+          KioskStage.starting => const Scaffold(body: GlassBackdrop(child: SizedBox.expand())),
+          KioskStage.setup => SetupScreen(session: session, kioskLocked: widget.kioskLocked),
+          KioskStage.login => LoginScreen(session: session),
+          KioskStage.home => HomeShell(
+            session: session,
+            api: session.studentApi,
+            idle: _idle,
+            onCall: _startCall,
+            onEnrollFace: () {},
+          ),
+        };
       },
     ),
   );

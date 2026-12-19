@@ -6,13 +6,13 @@ import 'package:sd_kiosk/screens/history_screen.dart';
 import 'fakes.dart';
 
 Map<String, dynamic> call(String status, {String label = 'Mother', int secs = 0, double cost = 0}) => {
-      'label': label,
-      'kind': 'audio',
-      'status': status,
-      'rung_at': '2026-12-19T04:30:00.000000Z',
-      'billed_seconds': secs,
-      'cost': cost,
-    };
+  'label': label,
+  'kind': 'audio',
+  'status': status,
+  'rung_at': '2026-12-19T04:30:00.000000Z',
+  'billed_seconds': secs,
+  'cost': cost,
+};
 
 void main() {
   late FakeBackend b;
@@ -22,7 +22,12 @@ void main() {
     t.view.physicalSize = const Size(800, 1280);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(theme: sdTheme(), home: Scaffold(body: HistoryScreen(api: b.student()))));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: sdTheme(),
+        home: Scaffold(body: HistoryScreen(api: b.student())),
+      ),
+    );
     await t.pump();
     await t.pump();
   }
@@ -71,7 +76,11 @@ void main() {
     b.on('GET mobile/student/calls', {'message': 'x'}, status: 500);
     await pump(t);
     expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
-    b.on('GET mobile/student/calls', {'data': [call('ended')], 'current_page': 1, 'last_page': 1});
+    b.on('GET mobile/student/calls', {
+      'data': [call('ended')],
+      'current_page': 1,
+      'last_page': 1,
+    });
     await t.tap(find.text('Retry'));
     await t.pump();
     await t.pump();

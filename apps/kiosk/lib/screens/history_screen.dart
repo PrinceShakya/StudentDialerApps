@@ -69,9 +69,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
         const SizedBox(height: 8),
         OutlinedButton(onPressed: _next, child: const Text('Retry')),
       ] else if (_loading)
-        const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Center(child: CircularProgressIndicator()),
+        )
       else if (_items.isEmpty)
-        const Padding(padding: EdgeInsets.all(24), child: Text('No calls yet', textAlign: TextAlign.center)),
+        const Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('No calls yet', textAlign: TextAlign.center),
+        ),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 16, 16, 16),
