@@ -65,13 +65,15 @@ class _KioskAppState extends State<KioskApp> {
     });
   }
 
-  /// Every call ends the student's session (spec §5.2).
+  /// Every call that rang ends the student's session (spec §5.2); a refused one goes back to the
+  /// dashboard so the student can try another contact.
   void _endCall() {
     final c = _call;
+    final refused = c?.phase == CallPhase.refused;
     setState(() => _call = null);
     c?.dispose();
     _idle.paused = false;
-    session.logout();
+    if (!refused) session.logout();
   }
 
   Widget _login() {
@@ -103,33 +105,37 @@ class _KioskAppState extends State<KioskApp> {
     title: 'Student Dialer',
     debugShowCheckedModeBanner: false,
     theme: sdTheme(),
-    home: ListenableBuilder(
-      listenable: Listenable.merge([session, widget.faces]),
-      builder: (context, _) {
-        final call = _call;
-        // The outcome card stays up even if the student's token lapsed mid-call.
-        if (call != null) return CallScreen(controller: call, onDone: _endCall);
-        if (session.stage != KioskStage.login) _sampler = null;
-        return switch (session.stage) {
-          KioskStage.starting => const Scaffold(body: GlassBackdrop(child: SizedBox.expand())),
-          KioskStage.setup => SetupScreen(session: session, kioskLocked: widget.kioskLocked),
-          KioskStage.login => _login(),
-          KioskStage.home => HomeShell(
-            session: session,
-            api: session.studentApi,
-            idle: _idle,
-            onCall: _startCall,
-            enroll: widget.newSampler == null || widget.embedder == null
-                ? null
-                : (done) => FaceEnrollScreen(
-                    sampler: widget.newSampler!(),
-                    embedder: widget.embedder!,
-                    api: session.studentApi,
-                    onDone: done,
-                  ),
-          ),
-        };
-      },
+    // Back never leaves the kiosk (matters on tablets without Device Owner lock).
+    home: PopScope(
+      canPop: false,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([session, widget.faces]),
+        builder: (context, _) {
+          final call = _call;
+          // The outcome card stays up even if the student's token lapsed mid-call.
+          if (call != null) return CallScreen(controller: call, onDone: _endCall);
+          if (session.stage != KioskStage.login) _sampler = null;
+          return switch (session.stage) {
+            KioskStage.starting => const Scaffold(body: GlassBackdrop(child: SizedBox.expand())),
+            KioskStage.setup => SetupScreen(session: session, kioskLocked: widget.kioskLocked),
+            KioskStage.login => _login(),
+            KioskStage.home => HomeShell(
+              session: session,
+              api: session.studentApi,
+              idle: _idle,
+              onCall: _startCall,
+              enroll: widget.newSampler == null || widget.embedder == null
+                  ? null
+                  : (done) => FaceEnrollScreen(
+                      sampler: widget.newSampler!(),
+                      embedder: widget.embedder!,
+                      api: session.studentApi,
+                      onDone: done,
+                    ),
+            ),
+          };
+        },
+      ),
     ),
   );
 }

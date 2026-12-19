@@ -66,7 +66,19 @@ class CallController extends ChangeNotifier {
     message = null;
     notifyListeners();
 
-    if (!await permissions(kind == 'video')) return _refuse('Allow the microphone to make calls.');
+    bool allowed;
+    try {
+      allowed = await permissions(kind == 'video');
+    } catch (_) {
+      allowed = false; // e.g. a request already in flight: treat as a denial, never hang
+    }
+    if (!allowed) {
+      return _refuse(
+        kind == 'video'
+            ? 'Allow the microphone and camera to make video calls.'
+            : 'Allow the microphone to make calls.',
+      );
+    }
     final CallStart start;
     try {
       start = await api.placeCall(c.id, kind);

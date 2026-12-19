@@ -44,15 +44,19 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
   bool _checking = false;
   bool _left = false;
   int _failures = 0;
+  Timer? _giveUp;
 
   @override
   void initState() {
     super.initState();
     _sub = widget.sampler.start().listen(_onFrame);
+    // Nobody blinked (walked away, camera failed): don't leave the camera running for the next student.
+    _giveUp = Timer(const Duration(seconds: 30), () => _leave(null));
   }
 
   @override
   void dispose() {
+    _giveUp?.cancel();
     _stopCamera();
     super.dispose();
   }
@@ -67,6 +71,7 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
   void _leave(String? notice) {
     if (_left) return;
     _left = true;
+    _giveUp?.cancel();
     _stopCamera();
     widget.usePin(notice);
   }
@@ -83,6 +88,7 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
   }
 
   Future<void> _check(FaceFrame f) async {
+    _giveUp?.cancel();
     setState(() => _checking = true);
     final FaceMatch? match;
     try {

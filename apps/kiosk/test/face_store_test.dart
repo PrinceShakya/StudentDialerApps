@@ -78,6 +78,15 @@ void main() {
     expect(b.last.url.queryParameters, isEmpty); // full refetch for the new school
   });
 
+  test('overlapping syncs share one request', () async {
+    b.on('GET device/face-embeddings', {'embeddings': [remote(1, 'A')], 'deleted': [], 'server_time': 't'});
+    final s = FaceStore(file(), b.device());
+    await Future.wait([s.sync(), s.sync(), s.sync()]);
+    expect(b.requests, hasLength(1));
+    await s.sync();
+    expect(b.requests, hasLength(2));
+  });
+
   test('other model versions are ignored', () async {
     b.on('GET device/face-embeddings', {
       'embeddings': [remote(1, 'A'), remote(2, 'B', version: 'old-model')],

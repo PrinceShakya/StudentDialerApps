@@ -95,6 +95,24 @@ void main() {
     });
   });
 
+  test('a permission error counts as a denial', () {
+    fakeAsync((a) {
+      c = CallController(b.student(), () => media, permissions: (_) async => throw StateError('busy'));
+      c.place(mother, 'audio');
+      a.flushMicrotasks();
+      expect((c.phase, c.message), (CallPhase.refused, 'Allow the microphone to make calls.'));
+    });
+  });
+
+  test('video denial asks for microphone and camera', () {
+    fakeAsync((a) {
+      c = CallController(b.student(), () => media, permissions: (_) async => false);
+      c.place(mother, 'video');
+      a.flushMicrotasks();
+      expect(c.message, 'Allow the microphone and camera to make video calls.');
+    });
+  });
+
   test('parent left: hangup posted once, status ended shows Call ended · 2:05', () {
     fakeAsync((a) {
       b.on('POST mobile/calls', start(), status: 201);

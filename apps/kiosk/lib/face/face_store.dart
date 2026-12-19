@@ -64,8 +64,12 @@ class FaceStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Throws [ApiException]; the cache is unchanged on failure.
-  Future<void> sync() async {
+  Future<void>? _syncing;
+
+  /// Throws [ApiException]; the cache is unchanged on failure. Overlapping calls share one request.
+  Future<void> sync() => _syncing ??= _sync().whenComplete(() => _syncing = null);
+
+  Future<void> _sync() async {
     final s = await api.faceEmbeddings(since: _since);
     for (final f in s.faces) {
       _all[f.studentId] = StoredFace(

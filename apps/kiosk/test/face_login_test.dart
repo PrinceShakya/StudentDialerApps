@@ -150,6 +150,15 @@ void main() {
     expect(pins, ['No internet connection.']);
   });
 
+  testWidgets('no blink within 30 s goes back to pin', (t) async {
+    await pump(t, [remote(1, '1239', [1, 0, 0])]);
+    await t.pump(const Duration(seconds: 29));
+    expect(pins, isEmpty);
+    await t.pump(const Duration(seconds: 1));
+    expect(pins, [null]);
+    expect(sampler.stops, 1);
+  });
+
   testWidgets('three failed blinks go to pin', (t) async {
     await pump(t, [
       remote(1, '1239', [1, 0, 0]),

@@ -103,6 +103,38 @@ void main() {
     expect(b.requests.where((r) => r.url.path.endsWith('student-logout')), hasLength(1));
   });
 
+  Future<void> toDashboard(WidgetTester t) async {
+    b.on('POST device/student-login', loginJson());
+    b.on('GET mobile/student/dashboard', dashboardJson());
+    b.on('POST device/student-logout', null, status: 204);
+    await pump(t);
+    await session.register(email: 'a', password: 'p', deviceName: 'T').catchError((_) {});
+  }
+
+  testWidgets('a refused call returns to the dashboard without logging out', (t) async {
+    b.on('POST device/register', {'device_token': 'dt', 'school': {'id': 3, 'name': 'S', 'code': 'S'}});
+    await toDashboard(t);
+    await session.loginWithPin('1239', '4321');
+    await settle(t);
+    b.on('POST mobile/calls', {'error': 'contact_busy'}, status: 409);
+    await t.tap(find.text('Call').first);
+    await settle(t);
+    expect(find.text('Mother is on another call. Try again soon.'), findsOneWidget);
+    await t.tap(find.text('Done'));
+    await settle(t);
+    expect(session.stage, KioskStage.home);
+    expect(find.text('Hi, Aarav'), findsOneWidget);
+    expect(b.requests.where((r) => r.url.path.endsWith('student-logout')), isEmpty);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('back at the root does not leave the app', (t) async {
+    await pump(t);
+    final pop = await t.binding.handlePopRoute();
+    expect(pop, isTrue); // handled (blocked) by the app instead of closing it
+    expect(find.text('Set up this tablet'), findsOneWidget);
+  });
+
   testWidgets('face login from the login screen, falling back to pin with the reason', (t) async {
     final dir = Directory.systemTemp.createTempSync('faces');
     addTearDown(() => dir.deleteSync(recursive: true));
