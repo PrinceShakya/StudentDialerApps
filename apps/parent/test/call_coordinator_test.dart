@@ -129,4 +129,11 @@ void main() {
     expect(ui.log, ['end:9']);
     expect(co.lastError, isA<String>());
   });
+
+  test('duplicate accept for the same call joins once', () async {
+    await Future.wait([co.accept(call), co.accept(call)]);
+    expect(be.requests.where((r) => r.url.path.endsWith('/accept')).length, 1);
+    expect(media.log, ['connect:wss://lk:jwt:true']);
+    expect(ui.log, isEmpty);
+  });
 }

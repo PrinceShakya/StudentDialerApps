@@ -44,6 +44,7 @@ class CallCoordinator extends ChangeNotifier {
   MediaSession? session;
   StreamSubscription<CallUiEvent>? _uiSub;
   StreamSubscription<MediaEvent>? _mediaSub;
+  String? _accepting;
 
   String? get activeCallId => active?.callId;
 
@@ -62,7 +63,17 @@ class CallCoordinator extends ChangeNotifier {
   }
 
   Future<void> accept(IncomingCall call) async {
-    if (active != null) return;
+    // One join per call, even if the plugin event and a cold-start replay both arrive.
+    if (active != null || _accepting != null) return;
+    _accepting = call.callId;
+    try {
+      await _accept(call);
+    } finally {
+      _accepting = null;
+    }
+  }
+
+  Future<void> _accept(IncomingCall call) async {
     lastError = null;
     final id = int.parse(call.callId);
     final JoinInfo join;
