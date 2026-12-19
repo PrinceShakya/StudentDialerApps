@@ -62,6 +62,10 @@ class CallkitCallUi implements CallUi {
   }
 
   @override
+  Stream<void> get voipTokenChanges =>
+      FlutterCallkitIncoming.onEvent.where((e) => e is CallEventActionDidUpdateDevicePushTokenVoip);
+
+  @override
   Stream<CallUiEvent> get events => FlutterCallkitIncoming.onEvent.expand((e) sync* {
         switch (e) {
           case CallEventActionCallAccept(:final callKitParams):

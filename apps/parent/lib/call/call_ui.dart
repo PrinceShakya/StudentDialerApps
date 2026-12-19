@@ -6,6 +6,9 @@ abstract class CallUi {
   Future<void> end(String callId);
   Future<void> showMissed(IncomingCall? call, String callId);
   Future<String?> voipToken();
+
+  /// PushKit delivered or rotated the VoIP token.
+  Stream<void> get voipTokenChanges;
   Stream<CallUiEvent> get events;
 }
 

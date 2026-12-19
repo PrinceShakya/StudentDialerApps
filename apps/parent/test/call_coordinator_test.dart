@@ -136,4 +136,13 @@ void main() {
     expect(media.log, ['connect:wss://lk:jwt:true']);
     expect(ui.log, isEmpty);
   });
+
+  test('permission check that throws hangs up with copy', () async {
+    final co2 = CallCoordinator(be.api(), ui, () => media, permissions: (_) async => throw StateError('busy'));
+    await co2.accept(call);
+    expect(be.last.url.path, '/api/mobile/calls/9/hangup');
+    expect(ui.log, ['end:9']);
+    expect(media.log, isEmpty);
+    expect(co2.lastError, 'Allow microphone access to take calls.');
+  });
 }

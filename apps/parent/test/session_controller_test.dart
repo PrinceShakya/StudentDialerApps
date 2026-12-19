@@ -88,4 +88,19 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(be.requests.where((r) => r.url.path.endsWith('/push-token')).length, 1);
   });
+
+  test('restore survives an unreadable token store', () async {
+    final store = _BrokenStore();
+    final s = SessionController(be.api(tokens: store), store);
+    await s.restore();
+    expect(s.restoring, isFalse);
+    expect(s.signedIn, isFalse);
+  });
+}
+
+class _BrokenStore extends MemoryTokenStore {
+  @override
+  Future<String?> read() => throw Exception('keychain locked');
+  @override
+  Future<String?> readPhone() => throw Exception('keychain locked');
 }

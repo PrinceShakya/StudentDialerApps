@@ -108,4 +108,26 @@ void main() {
       expect(opened, isEmpty);
     });
   });
+
+  test('polls while in checkout and succeeds without a resume (iOS sheet close)', () {
+    fakeAsync((fa) {
+      statuses(['pending', 'success']);
+      final c = make(be.api());
+      c.start(child, 100);
+      fa.elapse(const Duration(seconds: 4));
+      expect(c.phase, RefillPhase.success);
+    });
+  });
+
+  test('checkout without a return ends as not confirmed after the checkout window', () {
+    fakeAsync((fa) {
+      statuses(['pending']);
+      final c = make(be.api());
+      c.start(child, 100);
+      fa.elapse(const Duration(minutes: 14));
+      expect(c.phase, RefillPhase.inCheckout);
+      fa.elapse(const Duration(minutes: 2));
+      expect(c.phase, RefillPhase.notConfirmed);
+    });
+  });
 }

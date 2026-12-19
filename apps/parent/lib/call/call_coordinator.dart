@@ -82,7 +82,13 @@ class CallCoordinator extends ChangeNotifier {
     } catch (e) {
       return _fail(call.callId, errorCopy(e));
     }
-    if (!await permissions(call.isVideo)) {
+    bool granted;
+    try {
+      granted = await permissions(call.isVideo);
+    } catch (_) {
+      granted = false; // e.g. another permission request already running
+    }
+    if (!granted) {
       await _quietly(() => api.hangupCall(id));
       return _fail(call.callId, 'Allow microphone access to take calls.');
     }

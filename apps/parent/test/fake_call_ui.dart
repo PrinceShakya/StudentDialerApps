@@ -28,4 +28,7 @@ class FakeCallUi implements CallUi {
 
   @override
   Stream<CallUiEvent> get events => _events.stream;
+
+  @override
+  Stream<void> get voipTokenChanges => const Stream.empty();
 }

@@ -70,6 +70,11 @@ class _RechargeSheetState extends State<RechargeSheet> {
           _close(context),
         ];
       case RefillPhase.inCheckout:
+        return [
+          const Text('Complete the payment on the payment page.', textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          ElevatedButton(onPressed: c.onAppResumed, child: const Text("I've finished paying")),
+        ];
       case RefillPhase.polling:
       case RefillPhase.starting:
         return [

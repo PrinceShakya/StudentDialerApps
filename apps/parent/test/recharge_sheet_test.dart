@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sd_parent/models/child.dart';
@@ -25,14 +27,15 @@ void main() {
   }
 
   testWidgets('pack chip selects amount and pays', (t) async {
-    await pump(t, childJson());
+    final c = await pump(t, childJson());
+    addTearDown(c.dispose);
     expect(find.text('₹ 100'), findsOneWidget);
     expect(find.text('Starter · 60 min'), findsOneWidget);
     await t.tap(find.text('₹ 100'));
     await t.pump();
     await t.tap(find.text('Pay ₹ 100'));
     await t.pump();
-    expect(be.lastBody, {'amount': 100.0});
+    expect(jsonDecode(be.requests.firstWhere((r) => r.method == 'POST').body), {'amount': 100.0});
     expect(opened.single.path, '/pay/55');
   });
 
@@ -78,6 +81,19 @@ void main() {
   testWidgets('not confirmed copy after polling window', (t) async {
     final c = await pump(t, childJson());
     await payAndReturn(t, c, 'pending');
+    await t.pump(const Duration(minutes: 2, seconds: 5));
+    expect(find.text('Payment not confirmed yet. If you paid, your balance will update shortly.'), findsOneWidget);
+  });
+
+  testWidgets('finished paying button starts the confirmation window', (t) async {
+    await pump(t, childJson());
+    be.on('GET mobile/parent/refill-orders/55', {'status': 'pending', 'amount': 100.0, 'credited_minutes': 0});
+    await t.tap(find.text('₹ 100'));
+    await t.pump();
+    await t.tap(find.text('Pay ₹ 100'));
+    await t.pump();
+    await t.pump();
+    await t.tap(find.text("I've finished paying"));
     await t.pump(const Duration(minutes: 2, seconds: 5));
     expect(find.text('Payment not confirmed yet. If you paid, your balance will update shortly.'), findsOneWidget);
   });

@@ -19,8 +19,13 @@ class SessionController extends ChangeNotifier {
   String? phone;
 
   Future<void> restore() async {
-    final token = await tokens.read();
-    phone = await tokens.readPhone();
+    String? token;
+    try {
+      token = await tokens.read();
+      phone = await tokens.readPhone();
+    } catch (_) {
+      // Unreadable storage must not block startup; the parent can sign in again.
+    }
     signedIn = token != null;
     restoring = false;
     notifyListeners();
