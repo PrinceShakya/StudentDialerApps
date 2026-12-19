@@ -1,0 +1,11 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+  errors:
+    # Flutter 3.47+ deprecates package:flutter/material.dart for package:material_ui.
+    # Plugins still build on flutter/material; mixing the two splits Theme lookups.
+    deprecated_member_use: ignore
