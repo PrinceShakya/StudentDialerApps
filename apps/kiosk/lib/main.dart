@@ -35,15 +35,16 @@ Future<void> main() async {
   final studentTokens = MemoryTokenStore();
   ApiClient client(TokenStore t) => ApiClient(baseUrl: Uri.parse(_baseUrl), tokens: t);
   final device = DeviceApi(client(deviceTokens));
+  final embedder = await TfliteFaceEmbedder.load();
+  final faces = FaceStore(File('${(await getApplicationSupportDirectory()).path}/faces.json'), device);
   final session = KioskSession(
     device: device,
     student: StudentApi(client(studentTokens)),
     deviceTokens: deviceTokens,
     studentTokens: studentTokens,
+    onUnlinked: () => faces.clear(),
   );
 
-  final embedder = await TfliteFaceEmbedder.load();
-  final faces = FaceStore(File('${(await getApplicationSupportDirectory()).path}/faces.json'), device);
   await faces.load();
   await session.start();
 

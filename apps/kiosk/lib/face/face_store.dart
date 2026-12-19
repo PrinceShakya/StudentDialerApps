@@ -53,6 +53,17 @@ class FaceStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Forgets everything, on disk too; the next [sync] refetches from scratch.
+  Future<void> clear() async {
+    _all.clear();
+    _since = null;
+    threshold = 0.80;
+    try {
+      if (await file.exists()) await file.delete();
+    } catch (_) {}
+    notifyListeners();
+  }
+
   /// Throws [ApiException]; the cache is unchanged on failure.
   Future<void> sync() async {
     final s = await api.faceEmbeddings(since: _since);

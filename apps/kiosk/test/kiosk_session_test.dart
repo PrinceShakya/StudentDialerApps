@@ -57,6 +57,29 @@ void main() {
     expect((s.stage, s.schoolName), (KioskStage.login, 'Saraswati'));
   });
 
+  test('revoking or re-linking the tablet calls onUnlinked', () async {
+    var unlinked = 0;
+    dev = MemoryTokenStore('dt');
+    b.on('POST device/student-login', {'message': 'Unauthenticated.'}, status: 401);
+    b.on('POST device/register', {
+      'device_token': 'dt2',
+      'school': {'id': 4, 'name': 'Other', 'code': 'O'},
+    });
+    s = KioskSession(
+      device: DeviceApi(b.apiClient(dev)),
+      student: StudentApi(b.apiClient(stu)),
+      deviceTokens: dev,
+      studentTokens: stu,
+      onUnlinked: () async => unlinked++,
+    );
+    await s.start();
+    await expectLater(s.loginWithPin('1', '1234'), throwsA(anything));
+    await pumpEventQueue();
+    expect(unlinked, 1);
+    await s.register(email: 'a', password: 'p', deviceName: 'T');
+    expect(unlinked, 2);
+  });
+
   test('pin login sets student and home', () async {
     dev = MemoryTokenStore('dt');
     b.on('POST device/student-login', loginJson());

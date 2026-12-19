@@ -13,6 +13,7 @@ class KioskSession extends ChangeNotifier {
     required StudentApi student,
     required this.deviceTokens,
     required this.studentTokens,
+    this.onUnlinked,
   }) : deviceApi = device,
        studentApi = student {
     device.api.onUnauthorized = _deviceRevoked;
@@ -25,6 +26,9 @@ class KioskSession extends ChangeNotifier {
   /// Device token; its phone slot holds the school name.
   final TokenStore deviceTokens;
   final TokenStore studentTokens;
+
+  /// The tablet lost or is changing its school: forget school data (the face cache).
+  final Future<void> Function()? onUnlinked;
 
   KioskStage stage = KioskStage.starting;
   String? schoolName;
@@ -49,6 +53,7 @@ class KioskSession extends ChangeNotifier {
     int? schoolId,
   }) async {
     final r = await deviceApi.register(email: email, password: password, deviceName: deviceName, schoolId: schoolId);
+    await onUnlinked?.call();
     await deviceTokens.write(r.token);
     await deviceTokens.writePhone(r.schoolName);
     schoolName = r.schoolName;
@@ -93,6 +98,7 @@ class KioskSession extends ChangeNotifier {
     schoolName = null;
     studentTokens.clear();
     deviceTokens.clear();
+    onUnlinked?.call();
     _go(KioskStage.setup);
   }
 

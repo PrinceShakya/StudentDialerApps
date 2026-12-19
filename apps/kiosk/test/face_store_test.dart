@@ -63,6 +63,21 @@ void main() {
     expect(b.last.url.queryParameters, {'since': 't2'});
   });
 
+  test('clear forgets faces, cursor and file', () async {
+    b.on('GET device/face-embeddings', {
+      'embeddings': [remote(1, 'A')],
+      'deleted': [],
+      'server_time': 't1',
+    });
+    final s = FaceStore(file(), b.device());
+    await s.sync();
+    await s.clear();
+    expect(s.isEmpty, isTrue);
+    expect(file().existsSync(), isFalse);
+    await s.sync();
+    expect(b.last.url.queryParameters, isEmpty); // full refetch for the new school
+  });
+
   test('other model versions are ignored', () async {
     b.on('GET device/face-embeddings', {
       'embeddings': [remote(1, 'A'), remote(2, 'B', version: 'old-model')],
