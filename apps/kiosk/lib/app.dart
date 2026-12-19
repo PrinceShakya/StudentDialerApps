@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:sd_core/sd_core.dart';
 
 import 'call/call_controller.dart';
+import 'face/face_store.dart';
+import 'face/face_types.dart';
 import 'models/dashboard.dart';
 import 'screens/call_screen.dart';
+import 'screens/face_login_screen.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 import 'screens/setup_screen.dart';
@@ -17,11 +20,19 @@ class KioskApp extends StatefulWidget {
     this.newMediaSession = LiveKitMediaSession.new,
     this.callPermissions,
     this.kioskLocked = true,
+    this.faces,
+    this.newSampler,
+    this.embedder,
   });
   final KioskSession session;
   final MediaSession Function() newMediaSession;
   final Future<bool> Function(bool video)? callPermissions;
   final bool kioskLocked;
+
+  /// Face login is offered only when all three are present (the model file may be missing).
+  final FaceStore? faces;
+  final FaceSampler Function()? newSampler;
+  final FaceEmbedder? embedder;
 
   @override
   State<KioskApp> createState() => _KioskAppState();
@@ -30,6 +41,11 @@ class KioskApp extends StatefulWidget {
 class _KioskAppState extends State<KioskApp> {
   late final _idle = IdleTimer(onIdle: widget.session.logout);
   CallController? _call;
+  FaceSampler? _sampler; // non-null while face login is open
+  String? _notice;
+
+  bool get _faceReady =>
+      widget.faces != null && widget.newSampler != null && widget.embedder != null && !widget.faces!.isEmpty;
 
   KioskSession get session => widget.session;
 
@@ -57,6 +73,30 @@ class _KioskAppState extends State<KioskApp> {
     session.logout();
   }
 
+  Widget _login() {
+    final sampler = _sampler;
+    if (sampler != null) {
+      return FaceLoginScreen(
+        sampler: sampler,
+        embedder: widget.embedder!,
+        store: widget.faces!,
+        login: session.loginWithFace,
+        usePin: (notice) => setState(() {
+          _sampler = null;
+          _notice = notice;
+        }),
+      );
+    }
+    final notice = _notice;
+    _notice = null; // shown once
+    return LoginScreen(
+      session: session,
+      faceAvailable: _faceReady,
+      onFaceLogin: () => setState(() => _sampler = widget.newSampler!()),
+      notice: notice,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Student Dialer',
@@ -68,10 +108,11 @@ class _KioskAppState extends State<KioskApp> {
         final call = _call;
         // The outcome card stays up even if the student's token lapsed mid-call.
         if (call != null) return CallScreen(controller: call, onDone: _endCall);
+        if (session.stage != KioskStage.login) _sampler = null;
         return switch (session.stage) {
           KioskStage.starting => const Scaffold(body: GlassBackdrop(child: SizedBox.expand())),
           KioskStage.setup => SetupScreen(session: session, kioskLocked: widget.kioskLocked),
-          KioskStage.login => LoginScreen(session: session),
+          KioskStage.login => _login(),
           KioskStage.home => HomeShell(
             session: session,
             api: session.studentApi,
