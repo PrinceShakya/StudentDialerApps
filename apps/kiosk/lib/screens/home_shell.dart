@@ -6,6 +6,7 @@ import '../models/dashboard.dart';
 import '../session/idle_timer.dart';
 import '../session/kiosk_session.dart';
 import 'dashboard_screen.dart';
+import 'history_screen.dart';
 
 /// Logged-in frame: Carbon rail on the left, idle countdown, Home / Calls pages.
 class HomeShell extends StatefulWidget {
@@ -58,7 +59,7 @@ class _HomeShellState extends State<HomeShell> {
             Expanded(
               child: _tab == 0
                   ? DashboardScreen(api: widget.api, onCall: widget.onCall, onEnrollFace: widget.onEnrollFace)
-                  : const Center(child: Text('No calls yet')),
+                  : HistoryScreen(api: widget.api),
             ),
           ],
         ),
