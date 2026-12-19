@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.studentdialer.kiosk"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // permission_handler_android needs 37; Flutter default is 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
