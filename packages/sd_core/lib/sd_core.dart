@@ -10,3 +10,4 @@ export 'api/error_copy.dart';
 export 'api/token_store.dart';
 export 'call/livekit_media_session.dart';
 export 'call/media_session.dart';
+export 'history/call_item.dart';

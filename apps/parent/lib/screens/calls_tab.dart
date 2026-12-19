@@ -3,18 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:sd_core/sd_core.dart';
 
 import '../api/parent_api.dart';
-import '../models/call_item.dart';
 import '../models/child.dart';
-
-const statusLabels = {
-  'ended': 'Answered',
-  'ended_no_balance': 'Cut off (balance)',
-  'missed': 'Missed',
-  'declined': 'Declined',
-  'failed': 'Failed',
-  'ringing': 'In progress',
-  'answered': 'In progress',
-};
 
 final _when = DateFormat('d MMM, h:mm a');
 
@@ -133,7 +122,7 @@ class _CallRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final missed = c.status == 'missed';
     final detail = [
-      statusLabels[c.status] ?? c.status,
+      statusLabel(c.status),
       if (c.billedSeconds > 0) formatDuration(c.billedSeconds),
       if (c.cost > 0) formatRupees(c.cost),
     ].join(' · ');

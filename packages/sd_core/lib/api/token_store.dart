@@ -13,30 +13,34 @@ abstract class TokenStore {
 /// Keychain items stay readable after the first unlock since boot, so calls answered
 /// on a locked iPhone can still authenticate. The token is cached after the first read.
 class SecureTokenStore implements TokenStore {
-  SecureTokenStore([
-    this._s = const FlutterSecureStorage(
+  SecureTokenStore({
+    this.key = 'sd_token',
+    this.phoneKey = 'sd_phone',
+    FlutterSecureStorage storage = const FlutterSecureStorage(
       iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
     ),
-  ]);
+  }) : _s = storage;
+  final String key;
+  final String phoneKey;
   final FlutterSecureStorage _s;
   String? _token;
 
   @override
-  Future<String?> read() async => _token ??= await _s.read(key: 'sd_token');
+  Future<String?> read() async => _token ??= await _s.read(key: key);
   @override
   Future<void> write(String token) async {
     _token = token;
-    await _s.write(key: 'sd_token', value: token);
+    await _s.write(key: key, value: token);
   }
   @override
-  Future<String?> readPhone() => _s.read(key: 'sd_phone');
+  Future<String?> readPhone() => _s.read(key: phoneKey);
   @override
-  Future<void> writePhone(String phone) => _s.write(key: 'sd_phone', value: phone);
+  Future<void> writePhone(String phone) => _s.write(key: phoneKey, value: phone);
   @override
   Future<void> clear() async {
     _token = null;
-    await _s.delete(key: 'sd_token');
-    await _s.delete(key: 'sd_phone');
+    await _s.delete(key: key);
+    await _s.delete(key: phoneKey);
   }
 }
 

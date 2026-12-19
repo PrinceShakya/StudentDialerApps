@@ -44,3 +44,15 @@ class CallPage {
     );
   }
 }
+
+const statusLabels = {
+  'ended': 'Answered',
+  'ended_no_balance': 'Cut off (balance)',
+  'missed': 'Missed',
+  'declined': 'Declined',
+  'failed': 'Failed',
+  'ringing': 'In progress',
+  'answered': 'In progress',
+};
+
+String statusLabel(String status) => statusLabels[status] ?? status;
