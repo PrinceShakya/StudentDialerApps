@@ -6,6 +6,7 @@ import '../models/child.dart';
 import '../session/children_model.dart';
 import '../session/session_controller.dart';
 import 'children_tab.dart';
+import 'numbers_tab.dart';
 
 class ShellScreen extends StatefulWidget {
   const ShellScreen({super.key, required this.api, required this.session, this.onRecharge});
@@ -28,6 +29,7 @@ class _ShellScreenState extends State<ShellScreen> {
   }
 
   Widget _body() => switch (_tab) {
+        2 => NumbersTab(api: widget.api, children: _model.children!.where((c) => c.isPrimary).toList()),
         _ => ChildrenTab(
             model: _model,
             phone: widget.session.phone,
