@@ -56,12 +56,48 @@ class _CallScreenState extends State<CallScreen> {
     final remote = c.session?.remoteVideo();
     final local = c.kind == 'video' ? c.session?.localVideo() : null;
     const light = TextStyle(color: Colors.white);
+    // Connected video: the face fills the screen, so name and timer move to a corner.
+    final videoLive = remote != null && c.kind == 'video' && c.phase == CallPhase.connected;
     return Scaffold(
       backgroundColor: SdColors.carbon,
       body: Stack(
         fit: StackFit.expand,
         children: [
           if (remote != null && c.phase == CallPhase.connected) remote,
+          if (videoLive) ...[
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 200,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x8C000000), Color(0x00000000)],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 32,
+              left: 32,
+              child: SafeArea(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: light.copyWith(fontSize: 22, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Connected · ${formatDuration(c.elapsed)}',
+                      style: light.copyWith(fontFamily: sdMono, fontSize: 16),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           if (local != null && !ended)
             Positioned(
               top: 32,
@@ -100,7 +136,7 @@ class _CallScreenState extends State<CallScreen> {
                         ],
                       ),
                     )
-                  else ...[
+                  else if (!videoLive) ...[
                     CircleAvatar(
                       radius: 56,
                       backgroundColor: SdColors.teal,

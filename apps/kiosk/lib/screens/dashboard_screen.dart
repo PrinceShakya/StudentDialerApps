@@ -217,7 +217,7 @@ class _Balance extends StatelessWidget {
         Text(formatRupees(d.balance), style: const TextStyle(fontFamily: sdMono)),
         const SizedBox(height: 4),
         Text(
-          'Video uses ${d.videoMultiplier} minutes per minute',
+          'Video uses ${d.videoMultiplier % 1 == 0 ? d.videoMultiplier.toInt() : d.videoMultiplier} minutes per minute',
           style: const TextStyle(color: SdColors.muted, fontSize: 13),
         ),
       ],

@@ -64,10 +64,10 @@ class Dashboard {
   final String studentCode;
   final bool faceLoginEnabled;
   final String schoolName;
-  final int minutesBalance;
+  final double minutesBalance;
   final double balance;
   final int talkMinutes;
-  final int videoMultiplier;
+  final double videoMultiplier;
   final List<Contact> contacts;
   final LastCall? lastCall;
   final List<CallingWindow> hours;
@@ -83,10 +83,10 @@ class Dashboard {
       studentCode: s['student_code'] as String,
       faceLoginEnabled: s['face_login_enabled'] as bool? ?? false,
       schoolName: (j['school'] as Map<String, dynamic>)['name'] as String,
-      minutesBalance: (w['minutes_balance'] as num).toInt(),
+      minutesBalance: (w['minutes_balance'] as num).toDouble(),
       balance: (w['balance'] as num).toDouble(),
       talkMinutes: (j['talk_minutes'] as num?)?.toInt() ?? 0,
-      videoMultiplier: (w['video_multiplier'] as num?)?.toInt() ?? 2,
+      videoMultiplier: (w['video_multiplier'] as num?)?.toDouble() ?? 2,
       contacts: contacts,
       lastCall: j['last_call'] == null ? null : LastCall.fromJson(j['last_call'] as Map<String, dynamic>),
       hours: [
