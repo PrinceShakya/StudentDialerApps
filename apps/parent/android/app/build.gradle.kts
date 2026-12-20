@@ -7,6 +7,9 @@ plugins {
 }
 
 android {
+    // ponytail: AGP lint crashes (NoSuchMethodError in JavaDocParser) on release builds; re-enable after an AGP bump
+    lint { checkReleaseBuilds = false }
+
     namespace = "com.studentdialer.sd_parent"
     compileSdk = 37 // permission_handler_android needs 37; Flutter default is 36
     ndkVersion = flutter.ndkVersion

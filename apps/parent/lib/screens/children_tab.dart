@@ -5,7 +5,13 @@ import '../models/child.dart';
 import '../session/children_model.dart';
 
 class ChildrenTab extends StatelessWidget {
-  const ChildrenTab({super.key, required this.model, required this.phone, required this.onSignOut, required this.onRecharge});
+  const ChildrenTab({
+    super.key,
+    required this.model,
+    required this.phone,
+    required this.onSignOut,
+    required this.onRecharge,
+  });
   final ChildrenModel model;
   final String? phone;
   final Future<void> Function() onSignOut;
@@ -17,37 +23,56 @@ class ChildrenTab extends StatelessWidget {
     final kids = model.children;
     return RefreshIndicator(
       onRefresh: model.load,
-      child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 110), children: [
-        GlassPanel(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Text('Your children', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(width: 8),
-              if (kids != null) CountBadge(kids.length),
-              const Spacer(),
-              PopupMenuButton<String>(
-                tooltip: 'Account',
-                icon: const Icon(Icons.more_vert),
-                onSelected: (_) => onSignOut(),
-                itemBuilder: (_) => const [PopupMenuItem(value: 'out', child: Text('Sign out'))],
-              ),
-            ]),
-            if (phone != null) Text('Linked to ${maskOwnPhone(phone!)}', style: const TextStyle(color: SdColors.muted)),
-            const SizedBox(height: 16),
-            if (model.error != null) ...[
-              Text(errorCopy(model.error!)),
-              const SizedBox(height: 8),
-              OutlinedButton(onPressed: model.load, child: const Text('Retry')),
-            ] else if (kids == null)
-              const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
-            else
-              for (final c in kids) Padding(padding: const EdgeInsets.only(bottom: 12), child: _ChildCard(c, onRecharge)),
-            const SizedBox(height: 4),
-            const Text('Calls use pack minutes first, then the ₹ balance. Video uses 2×.',
-                style: TextStyle(color: SdColors.muted, fontSize: 13)),
-          ]),
-        ),
-      ]),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 110),
+        children: [
+          GlassPanel(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Your children',
+                      style: t.headlineSmall?.copyWith(fontSize: 28, fontWeight: FontWeight.w500, letterSpacing: -0.6),
+                    ),
+                    const SizedBox(width: 8),
+                    if (kids != null) CountBadge(kids.length),
+                    const Spacer(),
+                    PopupMenuButton<String>(
+                      tooltip: 'Account',
+                      icon: const Icon(Icons.more_vert),
+                      onSelected: (_) => onSignOut(),
+                      itemBuilder: (_) => const [PopupMenuItem(value: 'out', child: Text('Sign out'))],
+                    ),
+                  ],
+                ),
+                if (phone != null)
+                  Text('Linked to ${maskOwnPhone(phone!)}', style: const TextStyle(color: SdColors.muted)),
+                const SizedBox(height: 16),
+                if (model.error != null) ...[
+                  Text(errorCopy(model.error!)),
+                  const SizedBox(height: 8),
+                  OutlinedButton(onPressed: model.load, child: const Text('Retry')),
+                ] else if (kids == null)
+                  const Center(
+                    child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
+                  )
+                else
+                  for (final c in kids)
+                    Padding(padding: const EdgeInsets.only(bottom: 12), child: _ChildCard(c, onRecharge)),
+                const SizedBox(height: 4),
+                const Text(
+                  'Calls use pack minutes first, then the ₹ balance. Video uses 2×.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: SdColors.muted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -64,53 +89,110 @@ class _ChildCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = child;
     return RaisedTile(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          CircleAvatar(
-            backgroundColor: SdColors.teal,
-            foregroundColor: Colors.white,
-            child: Text(initials(c.name)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              Text('Std. ${c.className} · ID ${c.studentCode}', style: const TextStyle(color: SdColors.muted)),
-            ]),
-          ),
-          if (c.lowBalance)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: SdColors.signal.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 21,
+                backgroundColor: SdColors.teal,
+                foregroundColor: SdColors.porcelain,
+                child: Text(initials(c.name), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
               ),
-              child: const Text('Low balance', style: TextStyle(color: SdColors.signalText, fontWeight: FontWeight.w600)),
-            ),
-        ]),
-        const SizedBox(height: 12),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Talk time left', style: TextStyle(color: SdColors.muted)),
-              Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                Text('${c.talkMinutes}',
-                    style: const TextStyle(fontFamily: sdMono, fontSize: 40, fontWeight: FontWeight.w300)),
-                const SizedBox(width: 6),
-                Text('min · ${formatRupees(c.balance)}'),
-              ]),
-            ]),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17)),
+                    Text(
+                      'Std. ${c.className} · ID ${c.studentCode}',
+                      style: const TextStyle(color: SdColors.muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              if (c.lowBalance)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(color: SdColors.signal, borderRadius: BorderRadius.circular(999)),
+                  child: const Text(
+                    'Low balance',
+                    style: TextStyle(color: SdColors.carbon, fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+            ],
           ),
-          if (c.isPrimary)
-            OutlinedButton(
-              onPressed: c.refillEnabled ? () => onRecharge(c) : null,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('Recharge'),
-                if (!c.refillEnabled) const Text('unavailable', style: TextStyle(fontSize: 11)),
-              ]),
-            ),
-        ]),
-      ]),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Talk time left', style: TextStyle(color: SdColors.muted, fontSize: 12)),
+                    // Design is drawn at 390dp; on narrower phones shrink this line rather than wrap or overflow.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.bottomLeft,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '${c.talkMinutes}',
+                            style: TextStyle(
+                              fontSize: 44,
+                              height: 1,
+                              fontWeight: FontWeight.w300,
+                              letterSpacing: -1.5,
+                              color: c.lowBalance ? SdColors.signalText : SdColors.carbon,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'min · ${formatRupees(c.balance)}',
+                            style: const TextStyle(fontSize: 15, color: SdColors.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (c.isPrimary && c.refillEnabled)
+                FilledButton.icon(
+                  onPressed: () => onRecharge(c),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Recharge'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: SdColors.teal,
+                    foregroundColor: SdColors.porcelain,
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                )
+              else if (c.isPrimary)
+                const RecessedWell(
+                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Recharge', style: TextStyle(fontSize: 12, height: 1.3, color: SdColors.muted)),
+                      Text('unavailable', style: TextStyle(fontSize: 12, height: 1.3, color: SdColors.muted)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

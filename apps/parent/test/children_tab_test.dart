@@ -40,8 +40,8 @@ void main() {
     await pumpSignedIn(t, be);
     expect(find.text('Recharge'), findsOneWidget);
     expect(find.text('unavailable'), findsOneWidget);
-    final btn = t.widget<OutlinedButton>(find.ancestor(of: find.text('Recharge'), matching: find.byType(OutlinedButton)));
-    expect(btn.onPressed, isNull);
+    // Shown as a quiet label, not a tappable button.
+    expect(find.ancestor(of: find.text('Recharge'), matching: find.byType(ButtonStyleButton)), findsNothing);
   });
 
   testWidgets('numbers tab hidden when no primary child', (t) async {
