@@ -20,21 +20,21 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('faceInput', () {
-    test('grey frame normalizes to (128 − 127.5) / 128 and has model shape', () {
+    test('grey frame normalizes to (128 − mean) / std and has model shape', () {
       final shot = CameraShot(nv21(40, 30, (_, _) => 128), 40, 30, 40, 0, const Rect.fromLTWH(10, 5, 20, 20));
       final v = faceInput(shot);
       const s = FaceModelSpec.inputSize;
       expect(v.length, s * s * 3);
-      expect(v.every((x) => (x - 0.5 / 128).abs() < 1e-6), isTrue);
+      expect(v.every((x) => (x - 0.5 / FaceModelSpec.std).abs() < 1e-6), isTrue);
     });
 
     test('white and black pixels hit the ends of the range', () {
       final white = faceInput(
         CameraShot(nv21(16, 16, (_, _) => 255), 16, 16, 16, 0, const Rect.fromLTWH(0, 0, 16, 16)),
       );
-      expect(white.first, closeTo((255 - 127.5) / 128, 1e-6));
+      expect(white.first, closeTo(1.0, 1e-6));
       final black = faceInput(CameraShot(nv21(16, 16, (_, _) => 0), 16, 16, 16, 0, const Rect.fromLTWH(0, 0, 16, 16)));
-      expect(black.first, closeTo(-127.5 / 128, 1e-6));
+      expect(black.first, closeTo(-1.0, 1e-6));
     });
 
     test('rotation maps upright coordinates back to the sensor', () {
@@ -56,7 +56,7 @@ void main() {
         }
       }
       final v = faceInput(CameraShot(b, 8, 8, 12, 0, const Rect.fromLTWH(0, 0, 8, 8)));
-      expect(v.every((x) => (x - (200 - 127.5) / 128).abs() < 1e-6), isTrue);
+      expect(v.every((x) => (x - (200 - FaceModelSpec.mean) / FaceModelSpec.std).abs() < 1e-6), isTrue);
     });
   });
 
