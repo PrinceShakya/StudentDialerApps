@@ -81,16 +81,26 @@ Future<void> main() async {
 
   await session.restore();
 
-  // Cold start from tapping Accept while the app was closed: join that call now, and leave
-  // the up-front prompts for later so they don't collide with the accept's mic check.
-  var answering = false;
-  for (final p in await FlutterCallkitIncoming.activeCalls()) {
-    final call = IncomingCall.fromPush(Map<String, dynamic>.from(p.extra ?? const {}));
-    if (p.isAccepted && call != null) {
-      answering = true;
-      coordinator.accept(call);
+  // Join any call the user accepted in the native call UI. Needed on cold start (app was
+  // closed) and on resume: when the ring came in the background, the plugin delivers its
+  // Accept event to the background isolate, so the main isolate's listener never sees it.
+  // coordinator.accept ignores repeats, so the event and this check may both fire.
+  Future<bool> joinAcceptedCalls() async {
+    var answering = false;
+    for (final p in await FlutterCallkitIncoming.activeCalls()) {
+      final call = IncomingCall.fromPush(Map<String, dynamic>.from(p.extra ?? const {}));
+      if (p.isAccepted && call != null) {
+        answering = true;
+        coordinator.accept(call);
+      }
     }
+    return answering;
   }
+
+  // Leave the up-front prompts for later when answering, so they don't collide with the
+  // accept's mic check.
+  final answering = await joinAcceptedCalls();
+  AppLifecycleListener(onResume: joinAcceptedCalls);
   session.addListener(askPermissions);
   if (!answering) askPermissions();
 
