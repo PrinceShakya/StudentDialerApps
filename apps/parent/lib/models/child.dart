@@ -44,7 +44,7 @@ class Child {
   final String studentCode;
   final String schoolName;
   final bool isPrimary;
-  final int minutesBalance;
+  final double minutesBalance;
   final double balance;
   final int talkMinutes;
   final bool lowBalance;
@@ -60,7 +60,7 @@ class Child {
       studentCode: '${j['student_code'] ?? ''}',
       schoolName: (j['school'] as Map<String, dynamic>)['name'] as String,
       isPrimary: j['is_primary'] as bool,
-      minutesBalance: (wallet['minutes_balance'] as num).toInt(),
+      minutesBalance: (wallet['minutes_balance'] as num).toDouble(),
       balance: (wallet['balance'] as num).toDouble(),
       talkMinutes: (j['talk_minutes'] as num?)?.toInt() ?? 0,
       lowBalance: j['low_balance'] as bool,
