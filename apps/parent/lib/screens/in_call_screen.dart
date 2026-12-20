@@ -44,6 +44,23 @@ class _InCallScreenState extends State<InCallScreen> {
           return Scaffold(
             body: Stack(fit: StackFit.expand, children: [
               if (remote != null) remote else const GlassBackdrop(child: SizedBox()),
+              // Video: the face fills the screen, so name and timer sit top left (self-view is top right).
+              if (remote != null)
+                const Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 220,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x8C000000), Color(0x00000000)],
+                      ),
+                    ),
+                  ),
+                ),
               if (local != null)
                 Positioned(
                   right: 16,
@@ -54,15 +71,39 @@ class _InCallScreenState extends State<InCallScreen> {
                 ),
               SafeArea(
                 child: Column(children: [
-                  const SizedBox(height: 48),
-                  Text(a.studentName,
-                      style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
-                  Text('${a.schoolName} · ${video ? 'Video' : 'Audio'} call',
-                      style: const TextStyle(color: Colors.white70)),
-                  const SizedBox(height: 8),
-                  Text(formatDuration(_seconds),
-                      style: const TextStyle(color: SdColors.sidecar, fontFamily: sdMono, fontSize: 20)),
+                  if (remote != null)
+                    Padding(
+                      // right inset clears the 110 px self-view
+                      padding: const EdgeInsets.fromLTRB(20, 16, 142, 0),
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(a.studentName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 2),
+                          Text(a.schoolName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white70)),
+                          const SizedBox(height: 4),
+                          Text(formatDuration(_seconds),
+                              style: const TextStyle(color: SdColors.sidecar, fontFamily: sdMono, fontSize: 16)),
+                        ]),
+                      ),
+                    )
+                  else ...[
+                    const SizedBox(height: 48),
+                    Text(a.studentName,
+                        style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text('${a.schoolName} · ${video ? 'Video' : 'Audio'} call',
+                        style: const TextStyle(color: Colors.white70)),
+                    const SizedBox(height: 8),
+                    Text(formatDuration(_seconds),
+                        style: const TextStyle(color: SdColors.sidecar, fontFamily: sdMono, fontSize: 20)),
+                  ],
                   const Spacer(),
                   Padding(
                     padding: const EdgeInsets.all(20),
