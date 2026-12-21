@@ -24,14 +24,14 @@ void main() {
     b.on('POST mobile/calls/77/hangup', null, status: 204);
   });
 
-  Future<void> pump(WidgetTester t, Contact who, String kind) async {
+  Future<void> pump(WidgetTester t, Contact who, String kind, {VoidCallback? onAnotherCall}) async {
     t.view.physicalSize = const Size(800, 1280);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(
       MaterialApp(
         theme: sdTheme(),
-        home: CallScreen(controller: c, onDone: () => done++),
+        home: CallScreen(controller: c, onDone: () => done++, onAnotherCall: onAnotherCall),
       ),
     );
     c.place(who, kind);
@@ -83,6 +83,18 @@ void main() {
     expect(done, 1);
     await t.pump(const Duration(seconds: 10));
     expect(done, 1);
+  });
+
+  testWidgets('make another call leaves without logging out', (t) async {
+    b.on('GET mobile/calls/77', status('missed'));
+    var another = 0;
+    await pump(t, mother, 'audio', onAnotherCall: () => another++);
+    media.emit(MediaEvent.disconnected);
+    await t.pump();
+    await t.pump();
+    await t.tap(find.text('Make another call'));
+    await t.pump(const Duration(seconds: 6)); // the auto-close no longer fires
+    expect((another, done), (1, 0));
   });
 
   testWidgets('done button logs out immediately', (t) async {

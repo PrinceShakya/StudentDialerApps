@@ -65,11 +65,11 @@ class _KioskAppState extends State<KioskApp> {
     });
   }
 
-  /// Every call that rang ends the student's session (spec §5.2); a refused one goes back to the
-  /// dashboard so the student can try another contact.
-  void _endCall() {
+  /// Every call that rang ends the student's session (spec §5.2) unless they chose "Make another
+  /// call"; a refused one goes back to the dashboard so the student can try another contact.
+  void _endCall({bool another = false}) {
     final c = _call;
-    final refused = c?.phase == CallPhase.refused;
+    final refused = another || c?.phase == CallPhase.refused;
     setState(() => _call = null);
     c?.dispose();
     _idle.paused = false;
@@ -112,7 +112,9 @@ class _KioskAppState extends State<KioskApp> {
         builder: (context, _) {
           final call = _call;
           // The outcome card stays up even if the student's token lapsed mid-call.
-          if (call != null) return CallScreen(controller: call, onDone: _endCall);
+          if (call != null) {
+            return CallScreen(controller: call, onDone: _endCall, onAnotherCall: () => _endCall(another: true));
+          }
           if (session.stage != KioskStage.login) _sampler = null;
           return switch (session.stage) {
             KioskStage.starting => const Scaffold(body: GlassBackdrop(child: SizedBox.expand())),

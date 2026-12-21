@@ -8,9 +8,12 @@ import '../call/call_controller.dart';
 /// Full-screen call: ringing, connected with timer, then the outcome card.
 /// [onDone] fires once, 5 s after the outcome shows or on "Done".
 class CallScreen extends StatefulWidget {
-  const CallScreen({super.key, required this.controller, required this.onDone});
+  const CallScreen({super.key, required this.controller, required this.onDone, this.onAnotherCall});
   final CallController controller;
   final VoidCallback onDone;
+
+  /// "Make another call" after a call that rang: back to the contacts instead of logging out.
+  final VoidCallback? onAnotherCall;
 
   @override
   State<CallScreen> createState() => _CallScreenState();
@@ -42,11 +45,13 @@ class _CallScreenState extends State<CallScreen> {
     setState(() {});
   }
 
-  void _finish() {
+  void _finish() => _leave(widget.onDone);
+
+  void _leave(VoidCallback then) {
     if (_done) return;
     _done = true;
     _close?.cancel();
-    widget.onDone();
+    then();
   }
 
   @override
@@ -132,7 +137,23 @@ class _CallScreenState extends State<CallScreen> {
                             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 20),
-                          ElevatedButton(onPressed: _finish, child: const Text('Done')),
+                          if (c.phase == CallPhase.outcome && widget.onAnotherCall != null)
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: () => _leave(widget.onAnotherCall!),
+                                    child: const Text('Make another call'),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: ElevatedButton(onPressed: _finish, child: const Text('Done')),
+                                ),
+                              ],
+                            )
+                          else
+                            ElevatedButton(onPressed: _finish, child: const Text('Done')),
                         ],
                       ),
                     )
