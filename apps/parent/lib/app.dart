@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:sd_core/sd_core.dart';
 
@@ -54,7 +56,9 @@ class ParentApp extends StatelessWidget {
               WidgetsBinding.instance.addPostFrameCallback(
                   (_) => _messenger.currentState?.showSnackBar(SnackBar(content: Text(error))));
             }
-            if (co?.active != null) return InCallScreen(coordinator: co!);
+            if (co?.active != null) {
+              return InCallScreen(coordinator: co!, onMinimize: Platform.isAndroid ? minimizeCall : null);
+            }
             if (session.restoring) return const Scaffold(body: GlassBackdrop(child: SizedBox()));
             if (session.signedIn) return ShellScreen(api: api, session: session, onRecharge: _recharge);
             if (session.awaitingOtp) return OtpScreen(session: session);

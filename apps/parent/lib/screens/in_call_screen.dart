@@ -1,13 +1,27 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:sd_core/sd_core.dart';
 
 import '../call/call_coordinator.dart';
 
+/// Android: sends the app to the background; the call keeps going (its foreground service
+/// holds the mic and camera) and the ongoing-call notification brings it back.
+Future<void> minimizeCall() async {
+  try {
+    await const MethodChannel('sd/lockscreen').invokeMethod<void>('minimize');
+  } on MissingPluginException {
+    // tests and platforms without the channel
+  }
+}
+
 class InCallScreen extends StatefulWidget {
-  const InCallScreen({super.key, required this.coordinator});
+  const InCallScreen({super.key, required this.coordinator, this.onMinimize});
   final CallCoordinator coordinator;
+
+  /// Null hides the minimise button and leaves Back alone (iOS has no programmatic minimise).
+  final VoidCallback? onMinimize;
 
   @override
   State<InCallScreen> createState() => _InCallScreenState();
@@ -41,7 +55,14 @@ class _InCallScreenState extends State<InCallScreen> {
           final video = a.kind == 'video';
           final remote = video ? co.session?.remoteVideo() : null;
           final local = video && a.cameraOn ? co.session?.localVideo() : null;
-          return Scaffold(
+          final minimize = widget.onMinimize;
+          // Back would close the app and end the call: minimise instead.
+          return PopScope(
+           canPop: minimize == null,
+           onPopInvokedWithResult: (didPop, _) {
+             if (!didPop) minimize?.call();
+           },
+           child: Scaffold(
             body: Stack(fit: StackFit.expand, children: [
               if (remote != null) remote else const GlassBackdrop(child: SizedBox()),
               // Video: the face fills the screen, so name and timer sit top left (self-view is top right).
@@ -120,7 +141,24 @@ class _InCallScreenState extends State<InCallScreen> {
                   ),
                 ]),
               ),
+              if (minimize != null)
+                SafeArea(
+                  child: Align(
+                    // video: top right above the self-view; audio: top left, clear of the centred name
+                    alignment: video ? Alignment.topRight : Alignment.topLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: IconButton(
+                        onPressed: minimize,
+                        tooltip: 'Minimise',
+                        color: Colors.white,
+                        icon: const Icon(Icons.keyboard_arrow_down, size: 32),
+                      ),
+                    ),
+                  ),
+                ),
             ]),
+           ),
           );
         },
       );
