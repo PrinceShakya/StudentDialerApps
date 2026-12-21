@@ -75,6 +75,8 @@ class _LoginScreenState extends State<LoginScreen> {
             key: const Key('student_id'),
             controller: _code,
             autocorrect: false,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly], // Student IDs are numbers
             decoration: const InputDecoration(labelText: 'Student ID'),
           ),
           const SizedBox(height: 12),

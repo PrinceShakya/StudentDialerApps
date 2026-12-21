@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:sd_core/sd_core.dart';
 
@@ -10,6 +12,12 @@ import '../models/call_start.dart';
 import '../models/dashboard.dart';
 
 enum CallPhase { placing, ringing, connected, ending, outcome, refused }
+
+/// Android's built-in ringback tone (MainActivity), so the student hears the phone ringing.
+void _androidRingback(bool on) {
+  if (!Platform.isAndroid) return;
+  const MethodChannel('sd/kiosk').invokeMethod<void>('ringback', on).catchError((_) {});
+}
 
 Future<bool> _askPermissions(bool video) async {
   final mic = await Permission.microphone.request();
@@ -28,11 +36,16 @@ class CallController extends ChangeNotifier {
     this.statusRetry = const Duration(seconds: 2),
     this.statusTries = 3,
     this.requestTimeout = const Duration(seconds: 4),
+    this.ringback = _androidRingback,
   }) : permissions = permissions ?? _askPermissions;
 
   final StudentApi api;
   final MediaSession Function() newSession;
   final Future<bool> Function(bool video) permissions;
+
+  /// Starts (true) or stops (false) the ringback tone.
+  final void Function(bool on) ringback;
+  bool _ringing = false;
 
   /// Backend rings for 30 s; this only catches a call the server never ended.
   final Duration ringGuard;
@@ -90,6 +103,7 @@ class CallController extends ChangeNotifier {
     final s = session = newSession();
     _sub = s.events.listen(_onEvent);
     phase = CallPhase.ringing;
+    _setRing(true);
     notifyListeners();
     _guard = Timer(ringGuard, () {
       if (phase == CallPhase.ringing) hangUp();
@@ -112,6 +126,7 @@ class CallController extends ChangeNotifier {
       case MediaEvent.remoteJoined:
         if (phase != CallPhase.ringing) return;
         phase = CallPhase.connected;
+        _setRing(false);
         _guard?.cancel();
         _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
           elapsed++;
@@ -167,11 +182,18 @@ class CallController extends ChangeNotifier {
 
   Future<void> _leaveRoom() async {
     try {
-      await session?.disconnect();
+      await session?.disconnect().timeout(const Duration(seconds: 2)); // don't hold the outcome on a slow leave
     } catch (_) {}
   }
 
+  void _setRing(bool on) {
+    if (on == _ringing) return;
+    _ringing = on;
+    ringback(on);
+  }
+
   void _stopTimers() {
+    _setRing(false);
     _ticker?.cancel();
     _guard?.cancel();
   }

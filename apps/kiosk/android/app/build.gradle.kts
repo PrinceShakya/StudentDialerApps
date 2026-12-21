@@ -55,6 +55,7 @@ android {
             // Without key.properties the release is debug-signed: fine for trying it out,
             // never for provisioning a tablet.
             signingConfig = signingConfigs.findByName("fleet") ?: signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
