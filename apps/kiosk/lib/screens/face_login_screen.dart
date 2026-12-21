@@ -123,7 +123,7 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
               height: 300,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: found || _checking ? SdColors.teal : Colors.white, width: 6),
+                border: Border.all(color: found || _checking ? faceRingOk : faceRingBad, width: 6),
               ),
               child: ClipOval(child: widget.sampler.preview()),
             ),

@@ -40,6 +40,7 @@ class _FaceEnrollScreenState extends State<FaceEnrollScreen> {
   bool _saved = false;
   String? _error;
   Timer? _close;
+  String? _problem = 'Move your face into the circle'; // null = face is good
 
   @override
   void initState() {
@@ -75,7 +76,18 @@ class _FaceEnrollScreenState extends State<FaceEnrollScreen> {
       (s.rightEyeOpen ?? 0) >= BlinkDetector.open &&
       (_lastAt == null || s.at - _lastAt! >= _spacing);
 
+  static String? _problemOf(FaceSample s) {
+    if (s.faceCount == 0 || !s.inCircle) return 'Move your face into the circle';
+    if (s.faceCount > 1) return 'Only one face, please';
+    if ((s.leftEyeOpen ?? 0) < BlinkDetector.open || (s.rightEyeOpen ?? 0) < BlinkDetector.open) {
+      return 'Keep your eyes open';
+    }
+    return null;
+  }
+
   Future<void> _onFrame(FaceFrame f) async {
+    final problem = _problemOf(f.sample);
+    if (problem != _problem && mounted) setState(() => _problem = problem);
     if (_busy || _shots.length >= _needed || !_usable(f.sample)) return;
     _busy = true;
     _lastAt = f.sample.at;
@@ -136,7 +148,7 @@ class _FaceEnrollScreenState extends State<FaceEnrollScreen> {
                         height: 300,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: SdColors.teal, width: 6),
+                          border: Border.all(color: _saved || _problem == null ? faceRingOk : faceRingBad, width: 6),
                         ),
                         child: _saved
                             ? const Icon(Icons.check_circle, color: SdColors.teal, size: 120)

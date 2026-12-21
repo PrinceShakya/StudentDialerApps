@@ -11,6 +11,10 @@ abstract final class FaceModelSpec {
   static const std = 127.5;
 }
 
+/// Ring around the camera circle: green when the face is good to use, red when not.
+const faceRingOk = Color(0xFF2E9E5B);
+const faceRingBad = Color(0xFFD64545);
+
 /// What the face detector saw in one camera frame.
 class FaceSample {
   const FaceSample({
