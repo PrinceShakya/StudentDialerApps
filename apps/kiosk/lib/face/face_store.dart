@@ -4,12 +4,18 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../api/kiosk_api.dart';
-import 'embedding_codec.dart';
-import 'face_matcher.dart';
 import 'face_types.dart';
 
-/// The school's opted-in face embeddings, cached on the tablet in [file] and kept in step
-/// with the server by [sync]. Never holds a photo.
+/// A student who turned face login on. The face itself stays on the server, which does the matching.
+class StoredFace {
+  const StoredFace({required this.studentId, required this.studentCode, required this.modelVersion});
+  final int studentId;
+  final String studentCode;
+  final String modelVersion;
+}
+
+/// Which students of the school have face login on, cached in [file] and kept in step with the
+/// server by [sync]. Only decides whether "Log in with face" is offered; holds no faces.
 class FaceStore extends ChangeNotifier {
   FaceStore(this.file, this.api);
   final File file;
@@ -17,8 +23,6 @@ class FaceStore extends ChangeNotifier {
 
   final Map<int, StoredFace> _all = {};
   String? _since;
-  double threshold = 0.80;
-
   /// Faces from the current model only.
   List<StoredFace> get faces => [
     for (final f in _all.values)
@@ -30,11 +34,9 @@ class FaceStore extends ChangeNotifier {
   Future<void> load() async {
     _all.clear();
     _since = null;
-    threshold = 0.80;
     try {
       final j = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
       _since = j['since'] as String?;
-      threshold = (j['threshold'] as num?)?.toDouble() ?? 0.80;
       for (final f in j['faces'] as List) {
         final m = f as Map<String, dynamic>;
         final id = (m['student_id'] as num).toInt();
@@ -42,7 +44,6 @@ class FaceStore extends ChangeNotifier {
           studentId: id,
           studentCode: m['student_code'] as String,
           modelVersion: m['model_version'] as String,
-          embedding: decodeEmbedding(m['embedding'] as String),
         );
       }
     } catch (_) {
@@ -57,7 +58,6 @@ class FaceStore extends ChangeNotifier {
   Future<void> clear() async {
     _all.clear();
     _since = null;
-    threshold = 0.80;
     try {
       if (await file.exists()) await file.delete();
     } catch (_) {}
@@ -76,12 +76,10 @@ class FaceStore extends ChangeNotifier {
         studentId: f.studentId,
         studentCode: f.studentCode,
         modelVersion: f.modelVersion,
-        embedding: decodeEmbedding(f.embedding),
       );
     }
     s.deleted.forEach(_all.remove);
     _since = s.serverTime;
-    threshold = s.threshold;
     await _save();
     notifyListeners();
   }
@@ -91,14 +89,12 @@ class FaceStore extends ChangeNotifier {
     await tmp.writeAsString(
       jsonEncode({
         'since': _since,
-        'threshold': threshold,
         'faces': [
           for (final f in _all.values)
             {
               'student_id': f.studentId,
               'student_code': f.studentCode,
               'model_version': f.modelVersion,
-              'embedding': encodeEmbedding(f.embedding),
             },
         ],
       }),

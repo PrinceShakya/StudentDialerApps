@@ -74,21 +74,18 @@ class RemoteFace {
   const RemoteFace({
     required this.studentId,
     required this.studentCode,
-    required this.embedding,
     required this.modelVersion,
   });
   final int studentId;
   final String studentCode;
-  final String embedding; // base64 little-endian float32
   final String modelVersion;
 }
 
 class FaceSync {
-  const FaceSync({required this.faces, required this.deleted, required this.serverTime, required this.threshold});
+  const FaceSync({required this.faces, required this.deleted, required this.serverTime});
   final List<RemoteFace> faces;
   final List<int> deleted;
   final String serverTime;
-  final double threshold;
 
   factory FaceSync.fromJson(Map<String, dynamic> j) => FaceSync(
     faces: [
@@ -96,12 +93,10 @@ class FaceSync {
         RemoteFace(
           studentId: ((f as Map)['student_id'] as num).toInt(),
           studentCode: f['student_code'] as String,
-          embedding: f['embedding'] as String,
           modelVersion: f['model_version'] as String,
         ),
     ],
     deleted: [for (final d in j['deleted'] as List) (d as num).toInt()],
     serverTime: j['server_time'] as String,
-    threshold: (j['match_threshold'] as num?)?.toDouble() ?? 0.80,
   );
 }

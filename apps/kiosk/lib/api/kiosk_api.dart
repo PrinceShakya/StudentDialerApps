@@ -30,8 +30,12 @@ class DeviceApi {
     await api.post('device/student-login', body: {'student_id': studentCode, 'pin': pin}) as Map<String, dynamic>,
   );
 
-  Future<StudentLogin> loginWithFace(String studentCode) async => StudentLogin.fromJson(
-    await api.post('device/student-login', body: {'student_id': studentCode, 'face': true}) as Map<String, dynamic>,
+  /// The server finds the student whose enrolled face matches [embeddingB64].
+  Future<StudentLogin> loginWithFace(String embeddingB64, String modelVersion) async => StudentLogin.fromJson(
+    await api.post(
+      'device/student-login',
+      body: {'face': true, 'embedding': embeddingB64, 'model_version': modelVersion},
+    ) as Map<String, dynamic>,
   );
 
   Future<FaceSync> faceEmbeddings({String? since}) async => FaceSync.fromJson(

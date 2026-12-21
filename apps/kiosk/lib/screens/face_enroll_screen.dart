@@ -168,7 +168,7 @@ class _FaceEnrollScreenState extends State<FaceEnrollScreen> {
                     if (!_saved) OutlinedButton(onPressed: widget.onDone, child: const Text('Cancel')),
                     const SizedBox(height: 12),
                     const Text(
-                      'Your face is checked on this tablet only. No photo is saved.',
+                      'No photo is saved, only a face code your school checks.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: SdColors.muted, fontSize: 13),
                     ),
