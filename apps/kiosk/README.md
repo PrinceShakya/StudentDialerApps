@@ -26,12 +26,15 @@ Without `key.properties` the release build is debug-signed — only for trying i
 
 Without `API_BASE_URL` the app shows only a "Build with --dart-define=…" message.
 
-## Face model (supplied by you)
+## Face model
 
-Face login needs a face-embedding TensorFlow Lite model whose licence allows commercial use,
-placed at `assets/models/face_embedding.tflite`. The default contract (`lib/face/face_types.dart`,
-`FaceModelSpec`) is MobileFaceNet-style: 112×112 RGB input normalized as `(v − 127.5) / 128`,
-192-float output, model version `mobilefacenet-192-v1`.
+Face login uses a face-embedding TensorFlow Lite model at `assets/models/face_embedding.tflite`.
+The current one is **AuraFace-v1** by fal (Apache-2.0, trained on commercially usable data:
+https://huggingface.co/fal/AuraFace-v1), int8 TFLite build `auraface.tflite` from
+https://huggingface.co/Kinglord1090/auraface-v1-tflite
+(SHA-256 `b625fdba62049c8d45efdda8c9e81363142e030d9e637c858046c32483da0e45`, 66 MB).
+Contract in `lib/face/face_types.dart` (`FaceModelSpec`): 112×112 RGB NHWC float input
+normalized as `(v − 127.5) / 127.5`, 512-float output, model version `auraface-v1-512`.
 
 - Using a different model: change `FaceModelSpec` (input size, dims, mean/std, **version**).
   A new version makes the tablet ignore faces enrolled with the old model, so students

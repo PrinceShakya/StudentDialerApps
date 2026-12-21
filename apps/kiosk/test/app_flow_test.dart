@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -181,7 +182,9 @@ void main() {
     sampler.blink(t0: 10000);
     await settle(t);
     await settle(t);
-    expect(b.requests.lastWhere((r) => r.url.path.endsWith('student-login')).body, '{"student_id":"1239","face":true}');
+    final body = jsonDecode(b.requests.lastWhere((r) => r.url.path.endsWith('student-login')).body) as Map;
+    expect(body.keys, ['face', 'embedding', 'model_version']); // the server picks the student, not the tablet
+    expect(body['model_version'], FaceModelSpec.version);
     expect(find.text('Hi, Aarav'), findsOneWidget);
     expect(sampler.stops, 2);
     await t.pumpWidget(const SizedBox());

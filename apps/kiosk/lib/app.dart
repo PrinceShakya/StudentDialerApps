@@ -82,7 +82,6 @@ class _KioskAppState extends State<KioskApp> {
       return FaceLoginScreen(
         sampler: sampler,
         embedder: widget.embedder!,
-        store: widget.faces!,
         login: session.loginWithFace,
         usePin: (notice) => setState(() {
           _sampler = null;

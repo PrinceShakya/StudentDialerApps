@@ -3,6 +3,7 @@ import 'package:sd_core/sd_core.dart';
 
 import '../api/kiosk_api.dart';
 import '../models/call_start.dart';
+import '../face/face_types.dart';
 
 enum KioskStage { starting, setup, login, home }
 
@@ -62,7 +63,8 @@ class KioskSession extends ChangeNotifier {
 
   Future<void> loginWithPin(String code, String pin) async => _signIn(await deviceApi.loginWithPin(code, pin));
 
-  Future<void> loginWithFace(String code) async => _signIn(await deviceApi.loginWithFace(code));
+  Future<void> loginWithFace(String embeddingB64) async =>
+      _signIn(await deviceApi.loginWithFace(embeddingB64, FaceModelSpec.version));
 
   Future<void> _signIn(StudentLogin l) async {
     await studentTokens.write(l.token);

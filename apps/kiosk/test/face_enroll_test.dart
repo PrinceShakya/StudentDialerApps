@@ -56,7 +56,7 @@ void main() {
     await pump(t);
     expect(find.text('Turn on face login'), findsOneWidget);
     expect(find.text("Look at the camera. We'll take 5 quick pictures to learn your face."), findsOneWidget);
-    expect(find.text('Your face is checked on this tablet only. No photo is saved.'), findsOneWidget);
+    expect(find.text('No photo is saved, only a face code your school checks.'), findsOneWidget);
     expect(find.text('0 of 5'), findsOneWidget);
     await feed(t, [0, 100, 300, 600]);
     expect(find.text('3 of 5'), findsOneWidget);

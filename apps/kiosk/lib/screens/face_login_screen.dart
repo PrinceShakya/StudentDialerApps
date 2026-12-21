@@ -6,29 +6,24 @@ import 'package:sd_core/sd_core.dart';
 import '../copy/kiosk_copy.dart';
 import '../face/blink_detector.dart';
 import '../face/embedding_codec.dart';
-import '../face/face_matcher.dart';
-import '../face/face_store.dart';
 import '../face/face_types.dart';
 import 'kiosk_layout.dart';
 
 const _notRecognised = "We couldn't recognise you. Use your Student ID and PIN.";
 
-/// Camera login: find one face, see it blink, then match it against the school's cached faces.
+/// Camera login: find one face, see it blink, then let the server find whose face it is.
 class FaceLoginScreen extends StatefulWidget {
   const FaceLoginScreen({
     super.key,
     required this.sampler,
     required this.embedder,
-    required this.store,
     required this.login,
     required this.usePin,
   });
   final FaceSampler sampler;
   final FaceEmbedder embedder;
-  final FaceStore store;
-
-  /// Face login with the matched student code; throws [ApiException] when the server refuses.
-  final Future<void> Function(String code) login;
+  /// Face login with the probe embedding (base64); throws [ApiException] when the server refuses.
+  final Future<void> Function(String embeddingB64) login;
 
   /// Back to the PIN form, with a message for why (null when the student chose it).
   final void Function(String? notice) usePin;
@@ -90,17 +85,15 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
   Future<void> _check(FaceFrame f) async {
     _giveUp?.cancel();
     setState(() => _checking = true);
-    final FaceMatch? match;
+    final String probe;
     try {
-      final probe = l2normalize(await widget.embedder.embed(f));
-      match = bestMatch(probe, widget.store.faces, threshold: widget.store.threshold);
+      probe = encodeEmbedding(l2normalize(await widget.embedder.embed(f)));
     } catch (_) {
       return _leave(_notRecognised);
     }
-    if (match == null) return _leave(_notRecognised);
     _stopCamera();
     try {
-      await widget.login(match.studentCode);
+      await widget.login(probe);
     } on ApiException catch (e) {
       _leave(e.network || e.status == 429 ? kioskCopy(e) : _notRecognised);
     } catch (_) {
@@ -163,7 +156,7 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
           OutlinedButton(onPressed: () => _leave(null), child: const Text('Use Student ID and PIN instead')),
           const SizedBox(height: 12),
           const Text(
-            'Your face is checked on this tablet only. No photo is saved.',
+            'No photo is saved, only a face code your school checks.',
             textAlign: TextAlign.center,
             style: TextStyle(color: SdColors.muted, fontSize: 13),
           ),

@@ -4,11 +4,11 @@ import 'package:flutter/widgets.dart';
 
 /// The on-device face model's contract. Swapping the model file means changing only this.
 abstract final class FaceModelSpec {
-  static const version = 'mobilefacenet-192-v1';
+  static const version = 'auraface-v1-512'; // fal AuraFace-v1, Apache-2.0 (int8 TFLite by Kinglord1090)
   static const inputSize = 112;
-  static const dims = 192;
+  static const dims = 512;
   static const mean = 127.5;
-  static const std = 128.0;
+  static const std = 127.5;
 }
 
 /// What the face detector saw in one camera frame.

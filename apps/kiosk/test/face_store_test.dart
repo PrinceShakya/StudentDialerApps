@@ -33,32 +33,27 @@ void main() {
       'embeddings': [remote(1, 'A'), remote(2, 'B'), remote(3, 'C')],
       'deleted': [],
       'server_time': 't1',
-      'match_threshold': 0.85,
     });
     final s = FaceStore(file(), b.device());
     await s.load();
     expect(s.isEmpty, isTrue);
-    expect(s.threshold, 0.80);
     await s.sync();
     expect(b.last.url.queryParameters, isEmpty);
     expect(s.faces.map((f) => f.studentCode), ['A', 'B', 'C']);
-    expect(s.threshold, 0.85);
 
     b.on('GET device/face-embeddings', {
-      'embeddings': [remote(2, 'B', x: 2)],
+      'embeddings': [remote(2, 'B', version: 'other')],
       'deleted': [3],
       'server_time': 't2',
     });
     await s.sync();
     expect(b.last.url.queryParameters, {'since': 't1'});
-    expect(s.faces.map((f) => f.studentCode), ['A', 'B']);
-    expect(s.faces.last.embedding[0], 2);
+    expect(s.faces.map((f) => f.studentCode), ['A']); // B now enrolled with another model
 
     // A fresh store reads what the last sync wrote.
     final again = FaceStore(file(), b.device());
     await again.load();
-    expect(again.faces.map((f) => f.studentCode), ['A', 'B']);
-    expect(again.threshold, 0.80);
+    expect(again.faces.map((f) => f.studentCode), ['A']);
     await again.sync();
     expect(b.last.url.queryParameters, {'since': 't2'});
   });

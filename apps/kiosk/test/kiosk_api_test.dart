@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sd_core/sd_core.dart';
@@ -40,36 +38,32 @@ void main() {
     expect(l.expiresAt, DateTime.utc(2026, 12, 21, 11, 10));
   });
 
-  test('face login sends face true and no pin', () async {
+  test('face login sends the probe and model, never a student id', () async {
     b.on('POST device/student-login', loginJson());
-    await b.device().loginWithFace('1239');
-    expect(b.lastBody, {'student_id': '1239', 'face': true});
+    await b.device().loginWithFace('ZW1i', 'm1');
+    expect(b.lastBody, {'face': true, 'embedding': 'ZW1i', 'model_version': 'm1'});
   });
 
   test('face embeddings sync passes since and parses faces', () async {
-    final emb = base64Encode(Float32List.fromList([1, 0]).buffer.asUint8List());
     b.on('GET device/face-embeddings', {
       'embeddings': [
-        {'student_id': 9, 'student_code': '1239', 'embedding': emb, 'model_version': 'm', 'updated_at': 'x'},
+        {'student_id': 9, 'student_code': '1239', 'model_version': 'm', 'updated_at': 'x'},
       ],
       'deleted': [4, 5],
       'server_time': '2026-12-21T11:00:00+00:00',
-      'match_threshold': 0.85,
     });
     final s = await b.device().faceEmbeddings(since: '2026-12-20T00:00:00+00:00');
     expect(b.last.url.queryParameters, {'since': '2026-12-20T00:00:00+00:00'});
     expect(s.faces.single.studentCode, '1239');
-    expect(s.faces.single.embedding, emb);
     expect(s.deleted, [4, 5]);
     expect(s.serverTime, '2026-12-21T11:00:00+00:00');
-    expect(s.threshold, 0.85);
   });
 
-  test('face sync without since and threshold defaults to 0.80', () async {
+  test('face sync without since', () async {
     b.on('GET device/face-embeddings', {'embeddings': [], 'deleted': [], 'server_time': 't'});
     final s = await b.device().faceEmbeddings();
     expect(b.last.url.queryParameters, isEmpty);
-    expect(s.threshold, 0.80);
+    expect(s.faces, isEmpty);
   });
 
   test('dashboard parses everything', () async {
