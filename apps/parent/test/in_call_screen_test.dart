@@ -32,4 +32,26 @@ void main() {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     expect(co.active, isNull);
   });
+
+  testWidgets('Back and the minimise button minimise instead of ending the call', (t) async {
+    final be = FakeBackend()..on('POST mobile/calls/9/accept', {'room': 'r', 'livekit_url': 'wss://lk', 'token': 'jwt'});
+    final ui = FakeCallUi();
+    final co = CallCoordinator(be.api(), ui, FakeMediaSession.new, permissions: (_) async => true)..start();
+    await t.runAsync(() async {
+      ui.emit(const CallAccepted(IncomingCall(callId: '9', kind: 'audio', studentName: 'Aarav Sharma', schoolName: 'Saraswati Public School')));
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    });
+    var minimised = 0;
+    await t.pumpWidget(MaterialApp(home: InCallScreen(coordinator: co, onMinimize: () => minimised++)));
+    await t.tap(find.byTooltip('Minimise'));
+    await t.binding.handlePopRoute(); // system Back
+    await t.pump();
+    expect(minimised, 2);
+    expect(co.active, isNotNull);
+    expect(find.text('Aarav Sharma'), findsOneWidget);
+
+    // Without a minimise action (iOS) there is no button
+    await t.pumpWidget(MaterialApp(home: InCallScreen(coordinator: co)));
+    expect(find.byTooltip('Minimise'), findsNothing);
+  });
 }

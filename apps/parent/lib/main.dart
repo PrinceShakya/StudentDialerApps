@@ -45,12 +45,13 @@ Future<void> main() async {
   final coordinator = CallCoordinator(api, ui, LiveKitMediaSession.new)..start();
   listenForegroundPushes(ui, () => coordinator.activeCallId);
 
-  // Android: the in-call screen may show over the lock screen; the rest of the app may not.
+  // Android: the in-call screen may show over the lock screen and keeps the screen awake;
+  // the rest of the app may not.
   if (Platform.isAndroid) {
     const lock = MethodChannel('sd/lockscreen');
-    var inCall = false;
+    String? inCall; // call kind while a call is up
     coordinator.addListener(() {
-      final now = coordinator.active != null;
+      final now = coordinator.active?.kind;
       if (now != inCall) lock.invokeMethod<void>('setInCall', inCall = now);
     });
   }
