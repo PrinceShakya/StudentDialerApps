@@ -34,11 +34,13 @@ void main() {
   late FakeBackend b;
   late FakeMediaSession media;
   late CallController c;
+  late List<bool> rings;
 
   setUp(() {
     b = FakeBackend();
     media = FakeMediaSession();
-    c = CallController(b.student(), () => media, permissions: (_) async => true);
+    rings = [];
+    c = CallController(b.student(), () => media, permissions: (_) async => true, ringback: rings.add);
     b.on('POST mobile/calls/77/hangup', null, status: 204);
   });
 
@@ -61,8 +63,10 @@ void main() {
       b.on('POST mobile/calls', start(), status: 201);
       c.place(mother, 'audio');
       a.flushMicrotasks();
+      expect(rings, [true]); // ringback while the parent's phone rings
       media.emit(MediaEvent.remoteJoined);
       expect(c.phase, CallPhase.connected);
+      expect(rings, [true, false]);
       a.elapse(const Duration(seconds: 3));
       expect(c.elapsed, 3);
       c.dispose();
@@ -221,6 +225,19 @@ void main() {
       c.switchCamera();
       a.flushMicrotasks();
       expect(media.log.skip(1), ['mic:false', 'mic:true', 'switch']);
+      c.dispose();
+    });
+  });
+
+  test('hanging up while ringing stops the ringback', () {
+    fakeAsync((a) {
+      b.on('POST mobile/calls', start(), status: 201);
+      b.on('GET mobile/calls/77', status('missed'));
+      c.place(mother, 'audio');
+      a.flushMicrotasks();
+      c.hangUp();
+      a.flushMicrotasks();
+      expect(rings, [true, false]);
       c.dispose();
     });
   });
