@@ -1,4 +1,4 @@
-# Student Dialer kiosk (school tablet)
+# Smart Student Dialer kiosk (school tablet)
 
 Android-only Flutter app for the shared school tablet. Students log in with Student ID + PIN
 (or their face) and call the contacts on their list. Plan:

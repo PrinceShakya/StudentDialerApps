@@ -81,7 +81,7 @@ import flutter_callkit_incoming
       nameCaller: student,
       handle: "\(school) · \(isVideo ? "Video" : "Audio") call",
       type: isVideo ? 1 : 0)
-    data.appName = "Student Dialer"
+    data.appName = "Smart Student Dialer"
     data.duration = 30000  // backend ring timeout
     data.supportsVideo = isVideo
     data.maximumCallGroups = 1

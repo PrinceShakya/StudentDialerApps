@@ -1,4 +1,4 @@
-# Student Dialer — Parent app
+# Smart Student Dialer — Parent app
 
 The Flutter app parents use to answer their child's calls from school, check balances, recharge and manage calling numbers.
 It talks to the ipbx-admin-portal backend (`/api/mobile/parent/*`, `/api/mobile/calls/*`).

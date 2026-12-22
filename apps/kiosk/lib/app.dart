@@ -101,7 +101,7 @@ class _KioskAppState extends State<KioskApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Student Dialer',
+    title: 'Smart Student Dialer',
     debugShowCheckedModeBanner: false,
     theme: sdTheme(),
     // Back never leaves the kiosk (matters on tablets without Device Owner lock).

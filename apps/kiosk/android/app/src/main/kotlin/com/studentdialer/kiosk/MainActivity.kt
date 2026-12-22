@@ -26,6 +26,15 @@ class MainActivity : FlutterActivity() {
                     ringback(call.arguments as? Boolean ?: false)
                     result.success(null)
                 }
+                "volume" -> {
+                    val up = call.arguments as? Boolean ?: true
+                    (getSystemService(Context.AUDIO_SERVICE) as AudioManager).adjustStreamVolume(
+                        AudioManager.STREAM_VOICE_CALL,
+                        if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
+                        AudioManager.FLAG_SHOW_UI,
+                    )
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }

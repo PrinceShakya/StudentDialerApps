@@ -187,13 +187,18 @@ class _CallScreenState extends State<CallScreen> {
                           color: Colors.white24,
                           onTap: c.toggleMute,
                         ),
-                        if (c.kind == 'video')
-                          _Round(
-                            icon: Icons.cameraswitch,
-                            label: 'Switch camera',
-                            color: Colors.white24,
-                            onTap: c.switchCamera,
-                          ),
+                        _Round(
+                          icon: Icons.volume_down,
+                          label: 'Quieter',
+                          color: Colors.white24,
+                          onTap: () => c.volume(false),
+                        ),
+                        _Round(
+                          icon: Icons.volume_up,
+                          label: 'Louder',
+                          color: Colors.white24,
+                          onTap: () => c.volume(true),
+                        ),
                         _Round(
                           icon: Icons.call_end,
                           label: 'Hang up',

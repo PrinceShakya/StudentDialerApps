@@ -14,7 +14,7 @@ class AuthLayout extends StatelessWidget {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: Column(children: [
-                SvgPicture.asset('assets/logo.svg', width: 96, height: 96, semanticsLabel: 'Student Dialer'),
+                SvgPicture.asset('assets/logo.svg', width: 96, height: 96, semanticsLabel: 'Smart Student Dialer'),
                 const SizedBox(height: 24),
                 GlassPanel(child: child),
               ]),

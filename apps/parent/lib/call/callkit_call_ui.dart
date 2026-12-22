@@ -10,7 +10,7 @@ class CallkitCallUi implements CallUi {
   static CallKitParams params(IncomingCall c, {String? caller}) => CallKitParams(
         id: callkitUuid(c.callId),
         nameCaller: caller ?? c.studentName,
-        appName: 'Student Dialer',
+        appName: 'Smart Student Dialer',
         handle: '${c.schoolName} · ${c.isVideo ? 'Video' : 'Audio'} call',
         type: c.isVideo ? 1 : 0,
         duration: ringMillis,

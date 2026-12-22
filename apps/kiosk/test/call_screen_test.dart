@@ -132,9 +132,10 @@ void main() {
     c.dispose();
   });
 
-  testWidgets('switch camera only for video', (t) async {
+  testWidgets('volume buttons, no camera switch', (t) async {
     await pump(t, mother, 'audio');
-    expect(find.text('Switch camera'), findsNothing);
+    expect(find.text('Quieter'), findsOneWidget);
+    expect(find.text('Louder'), findsOneWidget);
     expect(find.text('Mute'), findsOneWidget);
     await t.tap(find.text('Mute'));
     await t.pump();
@@ -144,7 +145,8 @@ void main() {
     c = CallController(b.student(), () => media, permissions: (_) async => true);
     await t.pumpWidget(const SizedBox());
     await pump(t, mother, 'video');
-    expect(find.text('Switch camera'), findsOneWidget);
+    expect(find.text('Louder'), findsOneWidget);
+    expect(find.text('Switch camera'), findsNothing);
     c.dispose();
   });
 }

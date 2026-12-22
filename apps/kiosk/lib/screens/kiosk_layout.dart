@@ -18,7 +18,7 @@ class KioskLayout extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 560),
             child: Column(
               children: [
-                SvgPicture.asset('assets/logo.svg', width: 112, height: 112, semanticsLabel: 'Student Dialer'),
+                SvgPicture.asset('assets/logo.svg', width: 112, height: 112, semanticsLabel: 'Smart Student Dialer'),
                 const SizedBox(height: 16),
                 if (title != null)
                   Text(
@@ -27,7 +27,7 @@ class KioskLayout extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleLarge
                         ?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
                   ),
-                Text('Student Dialer', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.white70)),
+                Text('Smart Student Dialer', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.white70)),
                 const SizedBox(height: 24),
                 GlassPanel(padding: const EdgeInsets.all(32), child: child),
               ],

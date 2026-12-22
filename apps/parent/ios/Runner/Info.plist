@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Student Dialer</string>
+	<string>Smart Student Dialer</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -27,9 +27,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Student Dialer uses the camera for video calls with your child.</string>
+	<string>Smart Student Dialer uses the camera for video calls with your child.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Student Dialer uses the microphone so you can talk to your child.</string>
+	<string>Smart Student Dialer uses the microphone so you can talk to your child.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

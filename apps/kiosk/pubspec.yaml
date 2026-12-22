@@ -1,5 +1,5 @@
 name: sd_kiosk
-description: "Student Dialer school tablet (kiosk) app."
+description: "Smart Student Dialer school tablet (kiosk) app."
 publish_to: 'none'
 version: 1.0.0+1
 

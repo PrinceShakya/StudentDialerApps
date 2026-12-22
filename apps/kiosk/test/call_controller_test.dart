@@ -214,7 +214,7 @@ void main() {
     });
   });
 
-  test('mute and switch camera', () {
+  test('mute', () {
     fakeAsync((a) {
       b.on('POST mobile/calls', start(), status: 201);
       c.place(mother, 'video');
@@ -222,9 +222,8 @@ void main() {
       c.toggleMute();
       expect(c.muted, isTrue);
       c.toggleMute();
-      c.switchCamera();
       a.flushMicrotasks();
-      expect(media.log.skip(1), ['mic:false', 'mic:true', 'switch']);
+      expect(media.log.skip(1), ['mic:false', 'mic:true']);
       c.dispose();
     });
   });

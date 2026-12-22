@@ -42,7 +42,7 @@ class ParentApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Student Dialer',
+        title: 'Smart Student Dialer',
         debugShowCheckedModeBanner: false,
         theme: sdTheme(),
         scaffoldMessengerKey: _messenger,

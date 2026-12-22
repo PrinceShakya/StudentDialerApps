@@ -148,7 +148,11 @@ class CallController extends ChangeNotifier {
     await session?.setMic(!muted);
   }
 
-  Future<void> switchCamera() async => session?.switchCamera();
+  /// Call volume up or down (on-screen, since a mounted tablet's volume keys are out of reach).
+  void volume(bool up) {
+    if (!Platform.isAndroid) return;
+    const MethodChannel('sd/kiosk').invokeMethod<void>('volume', up).catchError((_) {});
+  }
 
   /// Runs once: tell the server, leave the room, fetch the final status, show the outcome.
   Future<void> _finish() async {
