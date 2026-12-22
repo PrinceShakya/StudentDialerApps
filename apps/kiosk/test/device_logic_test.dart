@@ -1,3 +1,4 @@
+import 'package:camera/camera.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sd_kiosk/face/camera_face_sampler.dart';
@@ -18,6 +19,16 @@ Uint8List nv21(int w, int h, int Function(int x, int y) luma) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('upright rotation follows how the tablet is held', () {
+    const front = CameraDescription(name: 'f', lensDirection: CameraLensDirection.front, sensorOrientation: 270);
+    const back = CameraDescription(name: 'b', lensDirection: CameraLensDirection.back, sensorOrientation: 90);
+    expect(uprightRotation(front, DeviceOrientation.portraitUp), 270);
+    expect(uprightRotation(front, DeviceOrientation.landscapeLeft), 0);
+    expect(uprightRotation(front, DeviceOrientation.landscapeRight), 180);
+    expect(uprightRotation(back, DeviceOrientation.portraitUp), 90);
+    expect(uprightRotation(back, DeviceOrientation.landscapeLeft), 0);
+  });
 
   group('faceInput', () {
     test('grey frame normalizes to (128 − mean) / std and has model shape', () {

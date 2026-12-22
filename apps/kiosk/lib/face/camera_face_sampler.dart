@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 
@@ -24,6 +25,19 @@ bool faceInCircle(Rect face, Size frame) =>
     (face.center.dx - frame.width / 2).abs() <= frame.width * 0.25 &&
     (face.center.dy - frame.height / 2).abs() <= frame.height * 0.25 &&
     face.width >= frame.width * 0.3;
+
+/// Clockwise degrees that turn a camera frame upright for the way the device is held.
+int uprightRotation(CameraDescription cam, DeviceOrientation device) {
+  final turn = switch (device) {
+    DeviceOrientation.portraitUp => 0,
+    DeviceOrientation.landscapeLeft => 90,
+    DeviceOrientation.portraitDown => 180,
+    DeviceOrientation.landscapeRight => 270,
+  };
+  return cam.lensDirection == CameraLensDirection.front
+      ? (cam.sensorOrientation + turn) % 360
+      : (cam.sensorOrientation - turn + 360) % 360;
+}
 
 /// Front camera → ML Kit face detection (eyes-open classification + tracking).
 class CameraFaceSampler implements FaceSampler {
@@ -66,9 +80,10 @@ class CameraFaceSampler implements FaceSampler {
       await cam.initialize();
       if (out.isClosed) throw StateError('stopped while starting');
       _clock.start();
-      // Portrait is locked, so the sensor orientation alone gives the upright rotation.
       final d = detector;
-      await cam.startImageStream((img) => _onImage(img, front.sensorOrientation, out, d));
+      final c = cam;
+      // Rotation from sensor to upright changes as the tablet turns (portrait or landscape).
+      await cam.startImageStream((img) => _onImage(img, uprightRotation(front, c.value.deviceOrientation), out, d));
       if (out.isClosed) throw StateError('stopped while starting');
       _camera = cam;
       _detector = detector;
@@ -144,14 +159,16 @@ class CameraFaceSampler implements FaceSampler {
   @override
   Widget preview() => ValueListenableBuilder(
     valueListenable: _ready,
-    builder: (_, ready, _) {
+    builder: (context, ready, _) {
       final cam = _camera;
       if (!ready || cam == null) return const SizedBox.expand();
+      final size = cam.value.previewSize!; // sensor orientation: long side is width
+      final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
       return FittedBox(
         fit: BoxFit.cover,
         child: SizedBox(
-          width: cam.value.previewSize!.height,
-          height: cam.value.previewSize!.width,
+          width: portrait ? size.height : size.width,
+          height: portrait ? size.width : size.height,
           child: CameraPreview(cam),
         ),
       );

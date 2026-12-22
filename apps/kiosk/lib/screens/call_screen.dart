@@ -61,6 +61,7 @@ class _CallScreenState extends State<CallScreen> {
     final remote = c.session?.remoteVideo();
     final local = c.kind == 'video' ? c.session?.localVideo() : null;
     const light = TextStyle(color: Colors.white);
+    final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
     // Connected video: the face fills the screen, so name and timer move to a corner.
     final videoLive = remote != null && c.kind == 'video' && c.phase == CallPhase.connected;
     return Scaffold(
@@ -107,8 +108,8 @@ class _CallScreenState extends State<CallScreen> {
             Positioned(
               top: 32,
               right: 32,
-              width: 180,
-              height: 240,
+              width: landscape ? 240 : 180,
+              height: landscape ? 180 : 240,
               child: ClipRRect(borderRadius: BorderRadius.circular(20), child: local),
             ),
           SafeArea(

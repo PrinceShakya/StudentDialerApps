@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sd_core/sd_core.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -27,7 +26,6 @@ Future<void> main() async {
     );
     return;
   }
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   unawaited(WakelockPlus.enable());
   final locked = await KioskLock.enable();
 
