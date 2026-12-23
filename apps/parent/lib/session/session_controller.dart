@@ -70,6 +70,13 @@ class SessionController extends ChangeNotifier {
     _signedOut();
   }
 
+  /// Unlike signOut, a failed request throws and keeps the session: the account must really be gone.
+  Future<void> deleteAccount() async {
+    await api.deleteAccount();
+    await tokens.clear();
+    _signedOut();
+  }
+
   /// Token rejected by the server (expired or revoked). ApiClient already cleared it.
   void onUnauthorized() => _signedOut();
 

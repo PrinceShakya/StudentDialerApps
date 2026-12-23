@@ -90,4 +90,51 @@ void main() {
     await t.pumpAndSettle();
     expect(be.requests.where((r) => r.url.path.endsWith('/children')).length, loads + 1);
   });
+
+  testWidgets('recharge off (iOS) hides button and unavailable label', (t) async {
+    be.on('GET mobile/parent/children', {'children': [childJson(), childJson(id: 8, name: 'Diya', refill: false)]});
+    await pumpSignedIn(t, be, recharge: false);
+    expect(find.text('Recharge'), findsNothing);
+    expect(find.text('unavailable'), findsNothing);
+  });
+
+  testWidgets('account menu lists privacy, delete and sign out', (t) async {
+    be.on('GET mobile/parent/children', {'children': [childJson()]});
+    await pumpSignedIn(t, be);
+    await t.tap(find.byTooltip('Account'));
+    await t.pumpAndSettle();
+    expect(find.text('Privacy policy'), findsOneWidget);
+    expect(find.text('Delete account'), findsOneWidget);
+    expect(find.text('Sign out'), findsOneWidget);
+  });
+
+  testWidgets('delete account confirms, deletes and returns to login', (t) async {
+    be.on('GET mobile/parent/children', {'children': [childJson()]});
+    be.on('DELETE mobile/parent/account', null, status: 204);
+    await pumpSignedIn(t, be);
+    await t.tap(find.byTooltip('Account'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Delete account'));
+    await t.pumpAndSettle();
+    expect(find.text('Delete your account?'), findsOneWidget);
+    expect(be.requests.where((r) => r.method == 'DELETE'), isEmpty);
+    await t.tap(find.widgetWithText(TextButton, 'Delete account'));
+    await t.pumpAndSettle();
+    expect(be.requests.where((r) => r.method == 'DELETE' && r.url.path.endsWith('/account')), hasLength(1));
+    expect(find.text('Welcome, parent'), findsOneWidget);
+  });
+
+  testWidgets('delete account failure keeps the parent signed in', (t) async {
+    be.on('GET mobile/parent/children', {'children': [childJson()]});
+    be.on('DELETE mobile/parent/account', {'message': 'x'}, status: 500);
+    await pumpSignedIn(t, be);
+    await t.tap(find.byTooltip('Account'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Delete account'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(TextButton, 'Delete account'));
+    await t.pumpAndSettle();
+    expect(find.text("Couldn't delete your account. Please try again."), findsOneWidget);
+    expect(find.text('Your children'), findsOneWidget);
+  });
 }

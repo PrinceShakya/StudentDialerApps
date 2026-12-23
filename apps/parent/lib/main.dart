@@ -110,5 +110,6 @@ Future<void> main() async {
     api: api,
     coordinator: coordinator,
     openCheckout: (url) => launchUrl(url, mode: LaunchMode.inAppBrowserView),
+    recharge: !Platform.isIOS,
   ));
 }

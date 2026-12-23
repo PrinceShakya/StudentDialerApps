@@ -26,6 +26,8 @@ class ParentApi {
 
   Future<void> logout() => api.post('$_p/logout');
 
+  Future<void> deleteAccount() => api.delete('$_p/account');
+
   Future<List<Child>> children() async => [
         for (final c in (await api.get('$_p/children'))['children'] as List) Child.fromJson(c as Map<String, dynamic>)
       ];

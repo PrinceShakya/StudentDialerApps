@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:sd_core/sd_core.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
 import '../models/child.dart';
 import '../session/children_model.dart';
 
@@ -10,12 +12,16 @@ class ChildrenTab extends StatelessWidget {
     required this.model,
     required this.phone,
     required this.onSignOut,
-    required this.onRecharge,
+    required this.onDeleteAccount,
+    this.onRecharge,
   });
   final ChildrenModel model;
   final String? phone;
   final Future<void> Function() onSignOut;
-  final void Function(Child) onRecharge;
+  final Future<void> Function() onDeleteAccount;
+
+  /// Null hides Recharge entirely (iOS builds).
+  final void Function(Child)? onRecharge;
 
   @override
   Widget build(BuildContext context) {
@@ -43,8 +49,16 @@ class ChildrenTab extends StatelessWidget {
                     PopupMenuButton<String>(
                       tooltip: 'Account',
                       icon: const Icon(Icons.more_vert),
-                      onSelected: (_) => onSignOut(),
-                      itemBuilder: (_) => const [PopupMenuItem(value: 'out', child: Text('Sign out'))],
+                      onSelected: (v) => switch (v) {
+                        'privacy' => launchUrl(Uri.parse('${const String.fromEnvironment('API_BASE_URL')}/privacy'), mode: LaunchMode.inAppBrowserView),
+                        'delete' => _confirmDelete(context),
+                        _ => onSignOut(),
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'privacy', child: Text('Privacy policy')),
+                        PopupMenuItem(value: 'delete', child: Text('Delete account')),
+                        PopupMenuItem(value: 'out', child: Text('Sign out')),
+                      ],
                     ),
                   ],
                 ),
@@ -75,6 +89,34 @@ class ChildrenTab extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete your account?'),
+        content: const Text(
+          'This signs you out and removes your account. Past calls stay in the school\'s call report. '
+          'Your child\'s approved numbers are kept by the school.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: SdColors.signal),
+            child: const Text('Delete account'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await onDeleteAccount();
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(content: Text("Couldn't delete your account. Please try again.")));
+    }
+  }
 }
 
 String initials(String name) =>
@@ -83,7 +125,7 @@ String initials(String name) =>
 class _ChildCard extends StatelessWidget {
   const _ChildCard(this.child, this.onRecharge);
   final Child child;
-  final void Function(Child) onRecharge;
+  final void Function(Child)? onRecharge;
 
   @override
   Widget build(BuildContext context) {
@@ -164,9 +206,11 @@ class _ChildCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              if (c.isPrimary && c.refillEnabled)
+              if (onRecharge == null)
+                const SizedBox.shrink()
+              else if (c.isPrimary && c.refillEnabled)
                 FilledButton.icon(
-                  onPressed: () => onRecharge(c),
+                  onPressed: () => onRecharge!(c),
                   icon: const Icon(Icons.add, size: 18),
                   label: const Text('Recharge'),
                   style: FilledButton.styleFrom(

@@ -39,7 +39,8 @@ class _ShellScreenState extends State<ShellScreen> {
             model: _model,
             phone: widget.session.phone,
             onSignOut: widget.session.signOut,
-            onRecharge: (c) => widget.onRecharge?.call(context, c, _model),
+            onDeleteAccount: widget.session.deleteAccount,
+            onRecharge: widget.onRecharge == null ? null : (c) => widget.onRecharge!(context, c, _model),
           ),
       };
 

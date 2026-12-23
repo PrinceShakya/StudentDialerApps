@@ -16,12 +16,16 @@ import 'session/refill_controller.dart';
 import 'session/session_controller.dart';
 
 class ParentApp extends StatelessWidget {
-  const ParentApp({super.key, required this.session, required this.api, this.openCheckout, this.coordinator});
+  const ParentApp({super.key, required this.session, required this.api, this.openCheckout, this.coordinator, this.recharge = true});
   final SessionController session;
   final ParentApi api;
 
   /// Opens the hosted checkout in an in-app browser tab; main.dart wires url_launcher.
   final Future<bool> Function(Uri)? openCheckout;
+
+  /// False on iOS: App Store rules (3.1.1) forbid selling call minutes outside in-app purchase,
+  /// so iPhone parents don't see Recharge at all; they recharge on Android or with the school.
+  final bool recharge;
 
   /// Answers calls; null in tests that don't exercise calling.
   final CallCoordinator? coordinator;
@@ -60,7 +64,7 @@ class ParentApp extends StatelessWidget {
               return InCallScreen(coordinator: co!, onMinimize: Platform.isAndroid ? minimizeCall : null);
             }
             if (session.restoring) return const Scaffold(body: GlassBackdrop(child: SizedBox()));
-            if (session.signedIn) return ShellScreen(api: api, session: session, onRecharge: _recharge);
+            if (session.signedIn) return ShellScreen(api: api, session: session, onRecharge: recharge ? _recharge : null);
             if (session.awaitingOtp) return OtpScreen(session: session);
             return LoginScreen(session: session);
           },
